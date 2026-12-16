@@ -1,0 +1,1733 @@
+{
+  "deployment_gates_g0_g7": {
+    "gates": [
+      {
+        "failure_code": null,
+        "gate_id": "G0",
+        "name": "Specification",
+        "reason": "Task spec and evidence boundaries declared",
+        "status": "PASS"
+      },
+      {
+        "failure_code": null,
+        "gate_id": "G1",
+        "name": "Contract",
+        "reason": "Typed contract validated with zero rule conflicts",
+        "status": "PASS"
+      },
+      {
+        "failure_code": null,
+        "gate_id": "G2",
+        "name": "Execution",
+        "reason": "Reproducible execution record captured",
+        "status": "PASS"
+      },
+      {
+        "failure_code": null,
+        "gate_id": "G3",
+        "name": "Adversarial",
+        "reason": "Injected failure / negative control caught deterministically",
+        "status": "PASS"
+      },
+      {
+        "failure_code": null,
+        "gate_id": "G4",
+        "name": "Verification",
+        "reason": "Independent verification passed and tampered ledger entry rejected",
+        "status": "PASS"
+      },
+      {
+        "failure_code": null,
+        "gate_id": "G5",
+        "name": "Economics",
+        "reason": "Cohort C_accepted measured at $4.783050",
+        "status": "PASS"
+      },
+      {
+        "failure_code": null,
+        "gate_id": "G6",
+        "name": "Operations",
+        "reason": "QA capacity (37.89/day) covers incoming demand (20.0/day)",
+        "status": "PASS"
+      },
+      {
+        "failure_code": null,
+        "gate_id": "G7",
+        "name": "Release",
+        "reason": "Version shadergate-slice-v1.0.0 eligible for controlled release with rollback",
+        "status": "PASS"
+      }
+    ],
+    "overall_status": "PASS"
+  },
+  "hardware_backend": {
+    "active_backend": "dawn_tint_msedge_webgpu",
+    "adapter_info": {
+      "architecture": "rdna-2",
+      "description": "",
+      "device": "",
+      "hardware_check": "Verified hardware GPU adapter (amd/rdna-2)",
+      "isFallbackAdapter": false,
+      "runtime_metadata": {
+        "browser_channel": "msedge",
+        "browser_version": "160.0.4443.13",
+        "os_platform": "Windows-11-10.0.26340-SP0",
+        "python_version": "3.12.10",
+        "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0"
+      },
+      "vendor": "amd",
+      "wgpu_fallback_reason": "OSError: cannot load library '<PYTHON_SITE_PACKAGES>\\wgpu\\resources\\wgpu_native-release.dll': error 0x11c7"
+    },
+    "wgpu_probe_error": "OSError: cannot load library '<PYTHON_SITE_PACKAGES>\\wgpu\\resources\\wgpu_native-release.dll': error 0x11c7"
+  },
+  "identity_manifest": {
+    "checkpoint": null,
+    "evaluation_suite": "shadergate-s13-v1",
+    "execution_configuration": {
+      "thinking_level": "high"
+    },
+    "model": "gemini-4-neon",
+    "prompt_version": "1.0.0",
+    "provider": "google",
+    "schema_version": "1.0.0",
+    "timestamp": "2026-12-15T12:25:00-05:00",
+    "toolchain_version": "shadergate-vertical-slice-1.0.0"
+  },
+  "merkle_ledger": {
+    "causal_loom_c1_sha256": "f1fb12eeac6a42ccf568ac138dd587b8986fd1c9b9ee5ed4abd6b20184c742c6",
+    "merkle_root_hex": "9a0c94645f14f3a49db662a53b0242cc5bef04e0566781141b2734363334ea9f",
+    "records": [
+      {
+        "leaf_hash_hex": "2422c126e7cbd8afe60b4e4a62518e438bb94a09c8bd3ee40421374a817e2f21",
+        "payload": {
+          "result": {
+            "details": {
+              "domain": "shadergate_wgsl",
+              "max_retries": 2
+            },
+            "evidence_boundaries": [],
+            "failure_code": null,
+            "stage": "Gatekeeper",
+            "status": "PASS",
+            "summary": "Prerequisites, contracts, and Layer 3 zero-conflict check passed"
+          },
+          "stage": "Gatekeeper",
+          "task_id": "SG-S13-01-VALID"
+        },
+        "proof_hex": [
+          "426ccc18ba79a2af6c12780240ac1ec3bf80ac2fd96129694006633c2dcb35d9",
+          "0e845f82618d22303441b46f6718526ce5f1c1cfa4cb62a8d76e68517ce3870a",
+          "7c32bd9fef0cbc76b37acc69eecddf7a6140ec1fa1ecf2f1ab34b984ad6e59f5",
+          "149216d2cb68c4c59d8986adccf2912b1fd7731fcbf046a73f2273e54736652a",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 0,
+        "timestamp_ns": 1765800000000000000
+      },
+      {
+        "leaf_hash_hex": "426ccc18ba79a2af6c12780240ac1ec3bf80ac2fd96129694006633c2dcb35d9",
+        "payload": {
+          "attempt": 1,
+          "result": {
+            "details": {
+              "attempt": 1,
+              "prior_error_received": null,
+              "wgsl_code": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;\n@group(0) @binding(1) var<storage, read_write> output_buf: array<f32>;\n\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n    let idx = gid.x;\n    if (idx < arrayLength(&input_buf)) {\n        let val = input_buf[idx] * 1.25 + 0.5;\n        output_buf[idx] = clamp(val, 0.0, 10.0);\n    }\n}\n",
+              "wgsl_sha256": "669d172c7ff435ce3ea5605c97edb3caeaac4265035a3556e225fcb0c4cce681"
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "Candidate WGSL kernel emitted for attempt 1",
+                "evidence_id": "SG-S13-01-VALID-exec-1",
+                "extraction_origin": "DIRECT_OBSERVATION",
+                "failure_code": null,
+                "limitations": "Emission only; does not establish compilation or numerical validity.",
+                "source_locator": {
+                  "filename": "SG-S13-01-VALID_attempt_1.wgsl",
+                  "locator": "lines 1-11",
+                  "sha256": "669d172c7ff435ce3ea5605c97edb3caeaac4265035a3556e225fcb0c4cce681",
+                  "verbatim_excerpt": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;"
+                },
+                "status": "PASS",
+                "verdict": "SUPPORTS"
+              }
+            ],
+            "failure_code": null,
+            "stage": "Executor",
+            "status": "PASS",
+            "summary": "Emitted WGSL candidate (attempt 1, 11 lines)"
+          },
+          "stage": "Executor",
+          "task_id": "SG-S13-01-VALID"
+        },
+        "proof_hex": [
+          "2422c126e7cbd8afe60b4e4a62518e438bb94a09c8bd3ee40421374a817e2f21",
+          "0e845f82618d22303441b46f6718526ce5f1c1cfa4cb62a8d76e68517ce3870a",
+          "7c32bd9fef0cbc76b37acc69eecddf7a6140ec1fa1ecf2f1ab34b984ad6e59f5",
+          "149216d2cb68c4c59d8986adccf2912b1fd7731fcbf046a73f2273e54736652a",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 1,
+        "timestamp_ns": 1765800000001000000
+      },
+      {
+        "leaf_hash_hex": "8a77ccb1c15b4c6f4240516838854eb249bf0489a03e505d093d49da756017d1",
+        "payload": {
+          "attempt": 1,
+          "result": {
+            "details": {
+              "violations": []
+            },
+            "evidence_boundaries": [],
+            "failure_code": null,
+            "stage": "Adversary",
+            "status": "PASS",
+            "summary": "Static WGSL boundary/reserved-word/buffer-limit checks passed"
+          },
+          "stage": "Adversary",
+          "task_id": "SG-S13-01-VALID"
+        },
+        "proof_hex": [
+          "cfd5e713b1bab443ea66d59a5ca812869bebfc275969f16454c31f9a96977907",
+          "89b206b09a4cb046b6e6755602f9bc1a7e8dfc545feaded27df31aaa8ec6dfa0",
+          "7c32bd9fef0cbc76b37acc69eecddf7a6140ec1fa1ecf2f1ab34b984ad6e59f5",
+          "149216d2cb68c4c59d8986adccf2912b1fd7731fcbf046a73f2273e54736652a",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 2,
+        "timestamp_ns": 1765800000002000000
+      },
+      {
+        "leaf_hash_hex": "cfd5e713b1bab443ea66d59a5ca812869bebfc275969f16454c31f9a96977907",
+        "payload": {
+          "attempt": 1,
+          "result": {
+            "details": {
+              "adapter": {
+                "architecture": "rdna-2",
+                "description": "",
+                "device": "",
+                "hardware_check": "Verified hardware GPU adapter (amd/rdna-2)",
+                "isFallbackAdapter": false,
+                "runtime_metadata": {
+                  "browser_channel": "msedge",
+                  "browser_version": "160.0.4443.13",
+                  "os_platform": "Windows-11-10.0.26340-SP0",
+                  "python_version": "3.12.10",
+                  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0"
+                },
+                "vendor": "amd",
+                "wgpu_fallback_reason": "OSError: cannot load library '<PYTHON_SITE_PACKAGES>\\wgpu\\resources\\wgpu_native-release.dll': error 0x11c7"
+              },
+              "backend": "dawn_tint_msedge_webgpu",
+              "cpu_expected_sample": [
+                0.0,
+                0.0,
+                0.5,
+                0.8125
+              ],
+              "gpu_output_sample": [
+                0,
+                0,
+                0.5,
+                0.8125
+              ],
+              "max_abs_err": 0.0,
+              "tolerance": 1e-05
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "GPU compute output matches CPU oracle within abs tol 1e-05",
+                "evidence_id": "SG-S13-01-VALID-verify-1",
+                "extraction_origin": "COMPUTED",
+                "failure_code": null,
+                "limitations": "Establishes WGSL compilation and numerical parity on the tested 16-element vector on this adapter.",
+                "source_locator": {
+                  "filename": "SG-S13-01-VALID_attempt_1.wgsl",
+                  "locator": "backend=dawn_tint_msedge_webgpu",
+                  "sha256": "669d172c7ff435ce3ea5605c97edb3caeaac4265035a3556e225fcb0c4cce681",
+                  "verbatim_excerpt": null
+                },
+                "status": "PASS",
+                "verdict": "SUPPORTS"
+              }
+            ],
+            "failure_code": null,
+            "stage": "Verifier",
+            "status": "PASS",
+            "summary": "Hardware dawn_tint_msedge_webgpu compiled & matched CPU oracle (max_abs_err=0.00e+00 <= 1.0e-05)"
+          },
+          "stage": "Verifier",
+          "task_id": "SG-S13-01-VALID"
+        },
+        "proof_hex": [
+          "8a77ccb1c15b4c6f4240516838854eb249bf0489a03e505d093d49da756017d1",
+          "89b206b09a4cb046b6e6755602f9bc1a7e8dfc545feaded27df31aaa8ec6dfa0",
+          "7c32bd9fef0cbc76b37acc69eecddf7a6140ec1fa1ecf2f1ab34b984ad6e59f5",
+          "149216d2cb68c4c59d8986adccf2912b1fd7731fcbf046a73f2273e54736652a",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 3,
+        "timestamp_ns": 1765800000003000000
+      },
+      {
+        "leaf_hash_hex": "c31e7ff17b25e5dc4e2f26bf4363b2c9455ba5daaca49e41d2f1e67e17056a0e",
+        "payload": {
+          "attempt_count": 1,
+          "failure_code": null,
+          "final_status": "PASS",
+          "identity": {
+            "checkpoint": null,
+            "evaluation_suite": "shadergate-s13-v1",
+            "execution_configuration": {
+              "thinking_level": "high"
+            },
+            "model": "gemini-4-neon",
+            "prompt_version": "1.0.0",
+            "provider": "google",
+            "schema_version": "1.0.0",
+            "timestamp": "2026-12-15T12:25:00-05:00",
+            "toolchain_version": "shadergate-vertical-slice-1.0.0"
+          },
+          "input_sha256": "1eb9308b8e55bb931dde7f342d1e5736c6dd01aee8d7afa5d1e581c4e6240267",
+          "stage": "Recorder",
+          "task_id": "SG-S13-01-VALID"
+        },
+        "proof_hex": [
+          "6ad99ca812b02a598e1a08008dff735d35c502d7c11cda6ffd02298d89592ab9",
+          "81c124558e47a4f39a132f5431684b3d631dfcf69c3620b83140b7161537173c",
+          "e00268b70a38c023b65619f64265185c37d7edd5a4d6c9229c1201797fa765f9",
+          "149216d2cb68c4c59d8986adccf2912b1fd7731fcbf046a73f2273e54736652a",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 4,
+        "timestamp_ns": 1765800000004000000
+      },
+      {
+        "leaf_hash_hex": "6ad99ca812b02a598e1a08008dff735d35c502d7c11cda6ffd02298d89592ab9",
+        "payload": {
+          "result": {
+            "details": {
+              "domain": "shadergate_wgsl",
+              "max_retries": 2
+            },
+            "evidence_boundaries": [],
+            "failure_code": null,
+            "stage": "Gatekeeper",
+            "status": "PASS",
+            "summary": "Prerequisites, contracts, and Layer 3 zero-conflict check passed"
+          },
+          "stage": "Gatekeeper",
+          "task_id": "SG-S13-02-INJECTED-RETRY"
+        },
+        "proof_hex": [
+          "c31e7ff17b25e5dc4e2f26bf4363b2c9455ba5daaca49e41d2f1e67e17056a0e",
+          "81c124558e47a4f39a132f5431684b3d631dfcf69c3620b83140b7161537173c",
+          "e00268b70a38c023b65619f64265185c37d7edd5a4d6c9229c1201797fa765f9",
+          "149216d2cb68c4c59d8986adccf2912b1fd7731fcbf046a73f2273e54736652a",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 5,
+        "timestamp_ns": 1765800000005000000
+      },
+      {
+        "leaf_hash_hex": "1111a28f02e8ec8d90931c69191d6e007f0af0182c0cd97cfca28b360179a652",
+        "payload": {
+          "attempt": 1,
+          "result": {
+            "details": {
+              "attempt": 1,
+              "prior_error_received": null,
+              "wgsl_code": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;\n@group(0) @binding(1) var<storage, read_write> output_buf: array<f32>;\n\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n    let idx = gid.x;\n    if (idx < arrayLength(&input_buf)) {\n        let active = input_buf[idx] * 1.25 + 0.5;\n        output_buf[idx] = select(0.0, active, 1u);\n    }\n}\n",
+              "wgsl_sha256": "70a0a510ddaeb681ab31d8abccfdd42ea9644de6c42dfe67f6e03a75cba2ed92"
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "Candidate WGSL kernel emitted for attempt 1",
+                "evidence_id": "SG-S13-02-INJECTED-RETRY-exec-1",
+                "extraction_origin": "DIRECT_OBSERVATION",
+                "failure_code": null,
+                "limitations": "Emission only; does not establish compilation or numerical validity.",
+                "source_locator": {
+                  "filename": "SG-S13-02-INJECTED-RETRY_attempt_1.wgsl",
+                  "locator": "lines 1-11",
+                  "sha256": "70a0a510ddaeb681ab31d8abccfdd42ea9644de6c42dfe67f6e03a75cba2ed92",
+                  "verbatim_excerpt": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;"
+                },
+                "status": "PASS",
+                "verdict": "SUPPORTS"
+              }
+            ],
+            "failure_code": null,
+            "stage": "Executor",
+            "status": "PASS",
+            "summary": "Emitted WGSL candidate (attempt 1, 11 lines)"
+          },
+          "stage": "Executor",
+          "task_id": "SG-S13-02-INJECTED-RETRY"
+        },
+        "proof_hex": [
+          "c988e7ba5836e32340e5d5a7fb4463f0a4bae38ef0de927d5ecad0236d7c7ad3",
+          "7bd3f4ee94a30a99901a169c3cc70146b797152f063c43ad34684d49905325b9",
+          "e00268b70a38c023b65619f64265185c37d7edd5a4d6c9229c1201797fa765f9",
+          "149216d2cb68c4c59d8986adccf2912b1fd7731fcbf046a73f2273e54736652a",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 6,
+        "timestamp_ns": 1765800000006000000
+      },
+      {
+        "leaf_hash_hex": "c988e7ba5836e32340e5d5a7fb4463f0a4bae38ef0de927d5ecad0236d7c7ad3",
+        "payload": {
+          "attempt": 1,
+          "result": {
+            "details": {
+              "violations": [
+                "Uses W3C WGSL §15.2 reserved identifier 'active'",
+                "WGSL select() third argument must be bool, not u32 literal"
+              ]
+            },
+            "evidence_boundaries": [],
+            "failure_code": "E_DOMAIN_VERIFICATION_FAIL",
+            "stage": "Adversary",
+            "status": "FAIL",
+            "summary": "Static WGSL adversary caught 2 violation(s): Uses W3C WGSL §15.2 reserved identifier 'active'; WGSL select() third argument must be bool, not u32 literal"
+          },
+          "stage": "Adversary",
+          "task_id": "SG-S13-02-INJECTED-RETRY"
+        },
+        "proof_hex": [
+          "1111a28f02e8ec8d90931c69191d6e007f0af0182c0cd97cfca28b360179a652",
+          "7bd3f4ee94a30a99901a169c3cc70146b797152f063c43ad34684d49905325b9",
+          "e00268b70a38c023b65619f64265185c37d7edd5a4d6c9229c1201797fa765f9",
+          "149216d2cb68c4c59d8986adccf2912b1fd7731fcbf046a73f2273e54736652a",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 7,
+        "timestamp_ns": 1765800000007000000
+      },
+      {
+        "leaf_hash_hex": "334ec74c0a17738abfb76d5f6e881fd7f26805af784ad002f1a7bf954634e3e3",
+        "payload": {
+          "attempt": 1,
+          "result": {
+            "details": {
+              "adapter": {
+                "architecture": "rdna-2",
+                "description": "",
+                "device": "",
+                "hardware_check": "Verified hardware GPU adapter (amd/rdna-2)",
+                "isFallbackAdapter": false,
+                "runtime_metadata": {
+                  "browser_channel": "msedge",
+                  "browser_version": "160.0.4443.13",
+                  "os_platform": "Windows-11-10.0.26340-SP0",
+                  "python_version": "3.12.10",
+                  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0"
+                },
+                "vendor": "amd",
+                "wgpu_fallback_reason": "OSError: cannot load library '<PYTHON_SITE_PACKAGES>\\wgpu\\resources\\wgpu_native-release.dll': error 0x11c7"
+              },
+              "backend": "dawn_tint_msedge_webgpu",
+              "compile_errors": [
+                {
+                  "col": 13,
+                  "line": 8,
+                  "message": "'active' is a reserved keyword"
+                }
+              ],
+              "failure_code": "E_DOMAIN_VERIFICATION_FAIL",
+              "gpu_output": null,
+              "status": "FAIL"
+            },
+            "evidence_boundaries": [],
+            "failure_code": "E_DOMAIN_VERIFICATION_FAIL",
+            "stage": "Verifier",
+            "status": "FAIL",
+            "summary": "Hardware WebGPU compiler (dawn_tint_msedge_webgpu) rejected WGSL: [{'line': 8, 'col': 13, 'message': \"'active' is a reserved keyword\"}]"
+          },
+          "stage": "Verifier",
+          "task_id": "SG-S13-02-INJECTED-RETRY"
+        },
+        "proof_hex": [
+          "db481c08033be679d2243986b9b936caf8d32aef43466fc80003711ec498d742",
+          "db6120f83e18312975060d1cf7e3959a97091ba0686b7a118cfb76854c4e206d",
+          "f267aa7557dd76734bac2abbde478a866ab6590f167f2819d3536e3753a30439",
+          "21cc4a898111060b06762bd84b4972adf6e76a8240c263107a9000e4a0a4bf03",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 8,
+        "timestamp_ns": 1765800000008000000
+      },
+      {
+        "leaf_hash_hex": "db481c08033be679d2243986b9b936caf8d32aef43466fc80003711ec498d742",
+        "payload": {
+          "attempt": 2,
+          "result": {
+            "details": {
+              "attempt": 2,
+              "prior_error_received": "Adversary(FAIL): Static WGSL adversary caught 2 violation(s): Uses W3C WGSL §15.2 reserved identifier 'active'; WGSL select() third argument must be bool, not u32 literal | Verifier(FAIL): Hardware WebGPU compiler (dawn_tint_msedge_webgpu) rejected WGSL: [{'line': 8, 'col': 13, 'message': \"'active' is a reserved keyword\"}]",
+              "wgsl_code": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;\n@group(0) @binding(1) var<storage, read_write> output_buf: array<f32>;\n\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n    let idx = gid.x;\n    if (idx < arrayLength(&input_buf)) {\n        let val = input_buf[idx] * 1.25 + 0.5;\n        output_buf[idx] = clamp(val, 0.0, 10.0);\n    }\n}\n",
+              "wgsl_sha256": "669d172c7ff435ce3ea5605c97edb3caeaac4265035a3556e225fcb0c4cce681"
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "Candidate WGSL kernel emitted for attempt 2",
+                "evidence_id": "SG-S13-02-INJECTED-RETRY-exec-2",
+                "extraction_origin": "DIRECT_OBSERVATION",
+                "failure_code": null,
+                "limitations": "Emission only; does not establish compilation or numerical validity.",
+                "source_locator": {
+                  "filename": "SG-S13-02-INJECTED-RETRY_attempt_2.wgsl",
+                  "locator": "lines 1-11",
+                  "sha256": "669d172c7ff435ce3ea5605c97edb3caeaac4265035a3556e225fcb0c4cce681",
+                  "verbatim_excerpt": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;"
+                },
+                "status": "PASS",
+                "verdict": "SUPPORTS"
+              }
+            ],
+            "failure_code": null,
+            "stage": "Executor",
+            "status": "PASS",
+            "summary": "Emitted WGSL candidate (attempt 2, 11 lines)"
+          },
+          "stage": "Executor",
+          "task_id": "SG-S13-02-INJECTED-RETRY"
+        },
+        "proof_hex": [
+          "334ec74c0a17738abfb76d5f6e881fd7f26805af784ad002f1a7bf954634e3e3",
+          "db6120f83e18312975060d1cf7e3959a97091ba0686b7a118cfb76854c4e206d",
+          "f267aa7557dd76734bac2abbde478a866ab6590f167f2819d3536e3753a30439",
+          "21cc4a898111060b06762bd84b4972adf6e76a8240c263107a9000e4a0a4bf03",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 9,
+        "timestamp_ns": 1765800000009000000
+      },
+      {
+        "leaf_hash_hex": "5d85d2d881df7c3ebe05a9791fa849f08ffd209fe3b553db2e7b26340e7e71c2",
+        "payload": {
+          "attempt": 2,
+          "result": {
+            "details": {
+              "violations": []
+            },
+            "evidence_boundaries": [],
+            "failure_code": null,
+            "stage": "Adversary",
+            "status": "PASS",
+            "summary": "Static WGSL boundary/reserved-word/buffer-limit checks passed"
+          },
+          "stage": "Adversary",
+          "task_id": "SG-S13-02-INJECTED-RETRY"
+        },
+        "proof_hex": [
+          "6a898c08dce7e140ddb932efbb2e896bfa8550ce3087bac31d659da93940b564",
+          "b83b5d197d5c9c3a3b6f58411d7b9a16f6d49b0cb639571be5103ba4078e5cbd",
+          "f267aa7557dd76734bac2abbde478a866ab6590f167f2819d3536e3753a30439",
+          "21cc4a898111060b06762bd84b4972adf6e76a8240c263107a9000e4a0a4bf03",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 10,
+        "timestamp_ns": 1765800000010000000
+      },
+      {
+        "leaf_hash_hex": "6a898c08dce7e140ddb932efbb2e896bfa8550ce3087bac31d659da93940b564",
+        "payload": {
+          "attempt": 2,
+          "result": {
+            "details": {
+              "adapter": {
+                "architecture": "rdna-2",
+                "description": "",
+                "device": "",
+                "hardware_check": "Verified hardware GPU adapter (amd/rdna-2)",
+                "isFallbackAdapter": false,
+                "runtime_metadata": {
+                  "browser_channel": "msedge",
+                  "browser_version": "160.0.4443.13",
+                  "os_platform": "Windows-11-10.0.26340-SP0",
+                  "python_version": "3.12.10",
+                  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0"
+                },
+                "vendor": "amd",
+                "wgpu_fallback_reason": "OSError: cannot load library '<PYTHON_SITE_PACKAGES>\\wgpu\\resources\\wgpu_native-release.dll': error 0x11c7"
+              },
+              "backend": "dawn_tint_msedge_webgpu",
+              "cpu_expected_sample": [
+                0.0,
+                0.0,
+                0.5,
+                0.8125
+              ],
+              "gpu_output_sample": [
+                0,
+                0,
+                0.5,
+                0.8125
+              ],
+              "max_abs_err": 0.0,
+              "tolerance": 1e-05
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "GPU compute output matches CPU oracle within abs tol 1e-05",
+                "evidence_id": "SG-S13-02-INJECTED-RETRY-verify-2",
+                "extraction_origin": "COMPUTED",
+                "failure_code": null,
+                "limitations": "Establishes WGSL compilation and numerical parity on the tested 16-element vector on this adapter.",
+                "source_locator": {
+                  "filename": "SG-S13-02-INJECTED-RETRY_attempt_2.wgsl",
+                  "locator": "backend=dawn_tint_msedge_webgpu",
+                  "sha256": "669d172c7ff435ce3ea5605c97edb3caeaac4265035a3556e225fcb0c4cce681",
+                  "verbatim_excerpt": null
+                },
+                "status": "PASS",
+                "verdict": "SUPPORTS"
+              }
+            ],
+            "failure_code": null,
+            "stage": "Verifier",
+            "status": "PASS",
+            "summary": "Hardware dawn_tint_msedge_webgpu compiled & matched CPU oracle (max_abs_err=0.00e+00 <= 1.0e-05)"
+          },
+          "stage": "Verifier",
+          "task_id": "SG-S13-02-INJECTED-RETRY"
+        },
+        "proof_hex": [
+          "5d85d2d881df7c3ebe05a9791fa849f08ffd209fe3b553db2e7b26340e7e71c2",
+          "b83b5d197d5c9c3a3b6f58411d7b9a16f6d49b0cb639571be5103ba4078e5cbd",
+          "f267aa7557dd76734bac2abbde478a866ab6590f167f2819d3536e3753a30439",
+          "21cc4a898111060b06762bd84b4972adf6e76a8240c263107a9000e4a0a4bf03",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 11,
+        "timestamp_ns": 1765800000011000000
+      },
+      {
+        "leaf_hash_hex": "1fc369dfde9ab000de0a8e5c5b3486ab04d33d798be39229b3611b4afbd3ce39",
+        "payload": {
+          "attempt_count": 2,
+          "failure_code": null,
+          "final_status": "PASS",
+          "identity": {
+            "checkpoint": null,
+            "evaluation_suite": "shadergate-s13-v1",
+            "execution_configuration": {
+              "thinking_level": "high"
+            },
+            "model": "gemini-4-neon",
+            "prompt_version": "1.0.0",
+            "provider": "google",
+            "schema_version": "1.0.0",
+            "timestamp": "2026-12-15T12:25:00-05:00",
+            "toolchain_version": "shadergate-vertical-slice-1.0.0"
+          },
+          "input_sha256": "1eb9308b8e55bb931dde7f342d1e5736c6dd01aee8d7afa5d1e581c4e6240267",
+          "stage": "Recorder",
+          "task_id": "SG-S13-02-INJECTED-RETRY"
+        },
+        "proof_hex": [
+          "b07de2793ca48e1b2cca74543134ecd4cde63cb4c333f775fc64b71eb8e1809c",
+          "3be90952941dfcd0f7ee30a310b1047a08cc5c0c1153c8fed29ac27419aaf03d",
+          "5b169cb4edbf74c332548d09b78e644cca094ff6a14ea99e9a5af6dfe4b54a0f",
+          "21cc4a898111060b06762bd84b4972adf6e76a8240c263107a9000e4a0a4bf03",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 12,
+        "timestamp_ns": 1765800000012000000
+      },
+      {
+        "leaf_hash_hex": "b07de2793ca48e1b2cca74543134ecd4cde63cb4c333f775fc64b71eb8e1809c",
+        "payload": {
+          "result": {
+            "details": {
+              "domain": "shadergate_wgsl",
+              "max_retries": 1
+            },
+            "evidence_boundaries": [],
+            "failure_code": null,
+            "stage": "Gatekeeper",
+            "status": "PASS",
+            "summary": "Prerequisites, contracts, and Layer 3 zero-conflict check passed"
+          },
+          "stage": "Gatekeeper",
+          "task_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST"
+        },
+        "proof_hex": [
+          "1fc369dfde9ab000de0a8e5c5b3486ab04d33d798be39229b3611b4afbd3ce39",
+          "3be90952941dfcd0f7ee30a310b1047a08cc5c0c1153c8fed29ac27419aaf03d",
+          "5b169cb4edbf74c332548d09b78e644cca094ff6a14ea99e9a5af6dfe4b54a0f",
+          "21cc4a898111060b06762bd84b4972adf6e76a8240c263107a9000e4a0a4bf03",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 13,
+        "timestamp_ns": 1765800000013000000
+      },
+      {
+        "leaf_hash_hex": "6816c5fa62f975d9c6b515ec4f1f4ed05ae401184ed5bb735ec63f8acbe4ffbd",
+        "payload": {
+          "attempt": 1,
+          "result": {
+            "details": {
+              "attempt": 1,
+              "prior_error_received": null,
+              "wgsl_code": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;\n@group(0) @binding(1) var<storage, read_write> output_buf: array<f32>;\n\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n    let idx = gid.x;\n    if (idx < arrayLength(&input_buf)) {\n        let val = input_buf[idx] * 2.0 + 0.5;\n        output_buf[idx] = clamp(val, 0.0, 10.0);\n    }\n}\n",
+              "wgsl_sha256": "af0c4a1cb3671af5cbecfe24c9cb2a0b61eedaa659688773b5ece4a58cce685b"
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "Candidate WGSL kernel emitted for attempt 1",
+                "evidence_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST-exec-1",
+                "extraction_origin": "DIRECT_OBSERVATION",
+                "failure_code": null,
+                "limitations": "Emission only; does not establish compilation or numerical validity.",
+                "source_locator": {
+                  "filename": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST_attempt_1.wgsl",
+                  "locator": "lines 1-11",
+                  "sha256": "af0c4a1cb3671af5cbecfe24c9cb2a0b61eedaa659688773b5ece4a58cce685b",
+                  "verbatim_excerpt": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;"
+                },
+                "status": "PASS",
+                "verdict": "SUPPORTS"
+              }
+            ],
+            "failure_code": null,
+            "stage": "Executor",
+            "status": "PASS",
+            "summary": "Emitted WGSL candidate (attempt 1, 11 lines)"
+          },
+          "stage": "Executor",
+          "task_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST"
+        },
+        "proof_hex": [
+          "65c2786d350f1a71d93da3b4754e103874733395b4f1e9beb1ef07bdd95bd69c",
+          "2beb88b35d24ea2b4f925443d6da84f885e43861d3b23e6c5682fb766be16b5f",
+          "5b169cb4edbf74c332548d09b78e644cca094ff6a14ea99e9a5af6dfe4b54a0f",
+          "21cc4a898111060b06762bd84b4972adf6e76a8240c263107a9000e4a0a4bf03",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 14,
+        "timestamp_ns": 1765800000014000000
+      },
+      {
+        "leaf_hash_hex": "65c2786d350f1a71d93da3b4754e103874733395b4f1e9beb1ef07bdd95bd69c",
+        "payload": {
+          "attempt": 1,
+          "result": {
+            "details": {
+              "violations": []
+            },
+            "evidence_boundaries": [],
+            "failure_code": null,
+            "stage": "Adversary",
+            "status": "PASS",
+            "summary": "Static WGSL boundary/reserved-word/buffer-limit checks passed"
+          },
+          "stage": "Adversary",
+          "task_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST"
+        },
+        "proof_hex": [
+          "6816c5fa62f975d9c6b515ec4f1f4ed05ae401184ed5bb735ec63f8acbe4ffbd",
+          "2beb88b35d24ea2b4f925443d6da84f885e43861d3b23e6c5682fb766be16b5f",
+          "5b169cb4edbf74c332548d09b78e644cca094ff6a14ea99e9a5af6dfe4b54a0f",
+          "21cc4a898111060b06762bd84b4972adf6e76a8240c263107a9000e4a0a4bf03",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "seq": 15,
+        "timestamp_ns": 1765800000015000000
+      },
+      {
+        "leaf_hash_hex": "e3886cfa5e3e160880c0c39c10c1658a3f3b93a2634854c717ff15eb7a542630",
+        "payload": {
+          "attempt": 1,
+          "result": {
+            "details": {
+              "adapter": {
+                "architecture": "rdna-2",
+                "description": "",
+                "device": "",
+                "hardware_check": "Verified hardware GPU adapter (amd/rdna-2)",
+                "isFallbackAdapter": false,
+                "runtime_metadata": {
+                  "browser_channel": "msedge",
+                  "browser_version": "160.0.4443.13",
+                  "os_platform": "Windows-11-10.0.26340-SP0",
+                  "python_version": "3.12.10",
+                  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0"
+                },
+                "vendor": "amd",
+                "wgpu_fallback_reason": "OSError: cannot load library '<PYTHON_SITE_PACKAGES>\\wgpu\\resources\\wgpu_native-release.dll': error 0x11c7"
+              },
+              "backend": "dawn_tint_msedge_webgpu",
+              "cpu_expected_sample": [
+                0.0,
+                0.0,
+                0.5,
+                0.8125
+              ],
+              "gpu_output_sample": [
+                0,
+                0,
+                0.5,
+                1
+              ],
+              "max_abs_err": 3.0,
+              "tolerance": 1e-05
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "GPU compute output matches CPU oracle within abs tol 1e-05",
+                "evidence_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST-verify-1",
+                "extraction_origin": "COMPUTED",
+                "failure_code": "E_DOMAIN_VERIFICATION_FAIL",
+                "limitations": "Establishes WGSL compilation and numerical parity on the tested 16-element vector on this adapter.",
+                "source_locator": {
+                  "filename": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST_attempt_1.wgsl",
+                  "locator": "backend=dawn_tint_msedge_webgpu",
+                  "sha256": "af0c4a1cb3671af5cbecfe24c9cb2a0b61eedaa659688773b5ece4a58cce685b",
+                  "verbatim_excerpt": null
+                },
+                "status": "FAIL",
+                "verdict": "CONTRADICTS"
+              }
+            ],
+            "failure_code": "E_DOMAIN_VERIFICATION_FAIL",
+            "stage": "Verifier",
+            "status": "FAIL",
+            "summary": "GPU/CPU numerical divergence: max_abs_err=3.000000 > tolerance 1.0e-05"
+          },
+          "stage": "Verifier",
+          "task_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST"
+        },
+        "proof_hex": [
+          "1bcb188f90a21c78385651428a6338b9e7dc218d5354b775b4a7bc67da218900",
+          "8dfb3e6a2f386f5f4738d7a18be03d2a5ef44ef1641ef4346c98c525bfe14299",
+          "15b4aeb97a8ada1eed95c06af87c6f18e92817a193fc218f3dffec9afda4f2b2",
+          "c7ff40df6553a1b4645c88e7c7257da5a8f26d7eb0817b9e448916f665d38096"
+        ],
+        "seq": 16,
+        "timestamp_ns": 1765800000016000000
+      },
+      {
+        "leaf_hash_hex": "1bcb188f90a21c78385651428a6338b9e7dc218d5354b775b4a7bc67da218900",
+        "payload": {
+          "attempt": 2,
+          "result": {
+            "details": {
+              "attempt": 2,
+              "prior_error_received": "Verifier(FAIL): GPU/CPU numerical divergence: max_abs_err=3.000000 > tolerance 1.0e-05",
+              "wgsl_code": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;\n@group(0) @binding(1) var<storage, read_write> output_buf: array<f32>;\n\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n    let idx = gid.x;\n    if (idx < arrayLength(&input_buf)) {\n        let val = input_buf[idx] * 2.0 + 0.5;\n        output_buf[idx] = clamp(val, 0.0, 10.0);\n    }\n}\n",
+              "wgsl_sha256": "af0c4a1cb3671af5cbecfe24c9cb2a0b61eedaa659688773b5ece4a58cce685b"
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "Candidate WGSL kernel emitted for attempt 2",
+                "evidence_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST-exec-2",
+                "extraction_origin": "DIRECT_OBSERVATION",
+                "failure_code": null,
+                "limitations": "Emission only; does not establish compilation or numerical validity.",
+                "source_locator": {
+                  "filename": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST_attempt_2.wgsl",
+                  "locator": "lines 1-11",
+                  "sha256": "af0c4a1cb3671af5cbecfe24c9cb2a0b61eedaa659688773b5ece4a58cce685b",
+                  "verbatim_excerpt": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;"
+                },
+                "status": "PASS",
+                "verdict": "SUPPORTS"
+              }
+            ],
+            "failure_code": null,
+            "stage": "Executor",
+            "status": "PASS",
+            "summary": "Emitted WGSL candidate (attempt 2, 11 lines)"
+          },
+          "stage": "Executor",
+          "task_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST"
+        },
+        "proof_hex": [
+          "e3886cfa5e3e160880c0c39c10c1658a3f3b93a2634854c717ff15eb7a542630",
+          "8dfb3e6a2f386f5f4738d7a18be03d2a5ef44ef1641ef4346c98c525bfe14299",
+          "15b4aeb97a8ada1eed95c06af87c6f18e92817a193fc218f3dffec9afda4f2b2",
+          "c7ff40df6553a1b4645c88e7c7257da5a8f26d7eb0817b9e448916f665d38096"
+        ],
+        "seq": 17,
+        "timestamp_ns": 1765800000017000000
+      },
+      {
+        "leaf_hash_hex": "b3cc18b16d6970d2223e9fc4b49ff621b57f10c87743c55d0de9f49393e50c3c",
+        "payload": {
+          "attempt": 2,
+          "result": {
+            "details": {
+              "violations": []
+            },
+            "evidence_boundaries": [],
+            "failure_code": null,
+            "stage": "Adversary",
+            "status": "PASS",
+            "summary": "Static WGSL boundary/reserved-word/buffer-limit checks passed"
+          },
+          "stage": "Adversary",
+          "task_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST"
+        },
+        "proof_hex": [
+          "eec1874f1262c68c449ab8d828450c91488913d937a2ccab9086c26cdb5c07d9",
+          "c86982daeea37292cb7d637d4dbb730a07e2ab6c8681040f4716b059e12845a3",
+          "15b4aeb97a8ada1eed95c06af87c6f18e92817a193fc218f3dffec9afda4f2b2",
+          "c7ff40df6553a1b4645c88e7c7257da5a8f26d7eb0817b9e448916f665d38096"
+        ],
+        "seq": 18,
+        "timestamp_ns": 1765800000018000000
+      },
+      {
+        "leaf_hash_hex": "eec1874f1262c68c449ab8d828450c91488913d937a2ccab9086c26cdb5c07d9",
+        "payload": {
+          "attempt": 2,
+          "result": {
+            "details": {
+              "adapter": {
+                "architecture": "rdna-2",
+                "description": "",
+                "device": "",
+                "hardware_check": "Verified hardware GPU adapter (amd/rdna-2)",
+                "isFallbackAdapter": false,
+                "runtime_metadata": {
+                  "browser_channel": "msedge",
+                  "browser_version": "160.0.4443.13",
+                  "os_platform": "Windows-11-10.0.26340-SP0",
+                  "python_version": "3.12.10",
+                  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0"
+                },
+                "vendor": "amd",
+                "wgpu_fallback_reason": "OSError: cannot load library '<PYTHON_SITE_PACKAGES>\\wgpu\\resources\\wgpu_native-release.dll': error 0x11c7"
+              },
+              "backend": "dawn_tint_msedge_webgpu",
+              "cpu_expected_sample": [
+                0.0,
+                0.0,
+                0.5,
+                0.8125
+              ],
+              "gpu_output_sample": [
+                0,
+                0,
+                0.5,
+                1
+              ],
+              "max_abs_err": 3.0,
+              "tolerance": 1e-05
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "GPU compute output matches CPU oracle within abs tol 1e-05",
+                "evidence_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST-verify-2",
+                "extraction_origin": "COMPUTED",
+                "failure_code": "E_DOMAIN_VERIFICATION_FAIL",
+                "limitations": "Establishes WGSL compilation and numerical parity on the tested 16-element vector on this adapter.",
+                "source_locator": {
+                  "filename": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST_attempt_2.wgsl",
+                  "locator": "backend=dawn_tint_msedge_webgpu",
+                  "sha256": "af0c4a1cb3671af5cbecfe24c9cb2a0b61eedaa659688773b5ece4a58cce685b",
+                  "verbatim_excerpt": null
+                },
+                "status": "FAIL",
+                "verdict": "CONTRADICTS"
+              }
+            ],
+            "failure_code": "E_DOMAIN_VERIFICATION_FAIL",
+            "stage": "Verifier",
+            "status": "FAIL",
+            "summary": "GPU/CPU numerical divergence: max_abs_err=3.000000 > tolerance 1.0e-05"
+          },
+          "stage": "Verifier",
+          "task_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST"
+        },
+        "proof_hex": [
+          "b3cc18b16d6970d2223e9fc4b49ff621b57f10c87743c55d0de9f49393e50c3c",
+          "c86982daeea37292cb7d637d4dbb730a07e2ab6c8681040f4716b059e12845a3",
+          "15b4aeb97a8ada1eed95c06af87c6f18e92817a193fc218f3dffec9afda4f2b2",
+          "c7ff40df6553a1b4645c88e7c7257da5a8f26d7eb0817b9e448916f665d38096"
+        ],
+        "seq": 19,
+        "timestamp_ns": 1765800000019000000
+      },
+      {
+        "leaf_hash_hex": "15b4aeb97a8ada1eed95c06af87c6f18e92817a193fc218f3dffec9afda4f2b2",
+        "payload": {
+          "attempt_count": 2,
+          "failure_code": "E_RETRY_EXHAUSTED",
+          "final_status": "FAIL",
+          "identity": {
+            "checkpoint": null,
+            "evaluation_suite": "shadergate-s13-v1",
+            "execution_configuration": {
+              "thinking_level": "high"
+            },
+            "model": "gemini-4-neon",
+            "prompt_version": "1.0.0",
+            "provider": "google",
+            "schema_version": "1.0.0",
+            "timestamp": "2026-12-15T12:25:00-05:00",
+            "toolchain_version": "shadergate-vertical-slice-1.0.0"
+          },
+          "input_sha256": "1eb9308b8e55bb931dde7f342d1e5736c6dd01aee8d7afa5d1e581c4e6240267",
+          "stage": "Recorder",
+          "task_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST"
+        },
+        "proof_hex": [
+          "35abf6ed30be468065185b4bcfd4c20c41774c984050a75d1508d2d590d51639",
+          "c7ff40df6553a1b4645c88e7c7257da5a8f26d7eb0817b9e448916f665d38096"
+        ],
+        "seq": 20,
+        "timestamp_ns": 1765800000020000000
+      }
+    ],
+    "tree_size": 21,
+    "wire_format": "causal_loom_c1_rfc6962_v1",
+    "wire_source": "causal_loom_c1_sha256_pinned"
+  },
+  "product_adapter": "shadergate_adapter.py",
+  "proofs": {
+    "proof_1_valid_wgsl": {
+      "attempt_count": 1,
+      "attempts": [
+        {
+          "adversary": {
+            "details": {
+              "violations": []
+            },
+            "evidence_boundaries": [],
+            "failure_code": null,
+            "stage": "Adversary",
+            "status": "PASS",
+            "summary": "Static WGSL boundary/reserved-word/buffer-limit checks passed"
+          },
+          "attempt": 1,
+          "executor": {
+            "details": {
+              "attempt": 1,
+              "prior_error_received": null,
+              "wgsl_code": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;\n@group(0) @binding(1) var<storage, read_write> output_buf: array<f32>;\n\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n    let idx = gid.x;\n    if (idx < arrayLength(&input_buf)) {\n        let val = input_buf[idx] * 1.25 + 0.5;\n        output_buf[idx] = clamp(val, 0.0, 10.0);\n    }\n}\n",
+              "wgsl_sha256": "669d172c7ff435ce3ea5605c97edb3caeaac4265035a3556e225fcb0c4cce681"
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "Candidate WGSL kernel emitted for attempt 1",
+                "evidence_id": "SG-S13-01-VALID-exec-1",
+                "extraction_origin": "DIRECT_OBSERVATION",
+                "failure_code": null,
+                "limitations": "Emission only; does not establish compilation or numerical validity.",
+                "source_locator": {
+                  "filename": "SG-S13-01-VALID_attempt_1.wgsl",
+                  "locator": "lines 1-11",
+                  "sha256": "669d172c7ff435ce3ea5605c97edb3caeaac4265035a3556e225fcb0c4cce681",
+                  "verbatim_excerpt": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;"
+                },
+                "status": "PASS",
+                "verdict": "SUPPORTS"
+              }
+            ],
+            "failure_code": null,
+            "stage": "Executor",
+            "status": "PASS",
+            "summary": "Emitted WGSL candidate (attempt 1, 11 lines)"
+          },
+          "verifier": {
+            "details": {
+              "adapter": {
+                "architecture": "rdna-2",
+                "description": "",
+                "device": "",
+                "hardware_check": "Verified hardware GPU adapter (amd/rdna-2)",
+                "isFallbackAdapter": false,
+                "runtime_metadata": {
+                  "browser_channel": "msedge",
+                  "browser_version": "160.0.4443.13",
+                  "os_platform": "Windows-11-10.0.26340-SP0",
+                  "python_version": "3.12.10",
+                  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0"
+                },
+                "vendor": "amd",
+                "wgpu_fallback_reason": "OSError: cannot load library '<PYTHON_SITE_PACKAGES>\\wgpu\\resources\\wgpu_native-release.dll': error 0x11c7"
+              },
+              "backend": "dawn_tint_msedge_webgpu",
+              "cpu_expected_sample": [
+                0.0,
+                0.0,
+                0.5,
+                0.8125
+              ],
+              "gpu_output_sample": [
+                0,
+                0,
+                0.5,
+                0.8125
+              ],
+              "max_abs_err": 0.0,
+              "tolerance": 1e-05
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "GPU compute output matches CPU oracle within abs tol 1e-05",
+                "evidence_id": "SG-S13-01-VALID-verify-1",
+                "extraction_origin": "COMPUTED",
+                "failure_code": null,
+                "limitations": "Establishes WGSL compilation and numerical parity on the tested 16-element vector on this adapter.",
+                "source_locator": {
+                  "filename": "SG-S13-01-VALID_attempt_1.wgsl",
+                  "locator": "backend=dawn_tint_msedge_webgpu",
+                  "sha256": "669d172c7ff435ce3ea5605c97edb3caeaac4265035a3556e225fcb0c4cce681",
+                  "verbatim_excerpt": null
+                },
+                "status": "PASS",
+                "verdict": "SUPPORTS"
+              }
+            ],
+            "failure_code": null,
+            "stage": "Verifier",
+            "status": "PASS",
+            "summary": "Hardware dawn_tint_msedge_webgpu compiled & matched CPU oracle (max_abs_err=0.00e+00 <= 1.0e-05)"
+          }
+        }
+      ],
+      "domain": "shadergate_wgsl",
+      "failure_code": null,
+      "final_status": "PASS",
+      "gatekeeper": {
+        "details": {
+          "domain": "shadergate_wgsl",
+          "max_retries": 2
+        },
+        "evidence_boundaries": [],
+        "failure_code": null,
+        "stage": "Gatekeeper",
+        "status": "PASS",
+        "summary": "Prerequisites, contracts, and Layer 3 zero-conflict check passed"
+      },
+      "input_sha256": "1eb9308b8e55bb931dde7f342d1e5736c6dd01aee8d7afa5d1e581c4e6240267",
+      "limitations": "Establishes computational consistency against declared rules and tolerances; does not assert external physical truth beyond the declared model.",
+      "merkle_root_hex": "adca6f3fbc500ffdc87c4eefc2a648e4e6646ac12fc5f32ffdb7a99ef417798e",
+      "recorder": {
+        "leaf_hash_hex": "c31e7ff17b25e5dc4e2f26bf4363b2c9455ba5daaca49e41d2f1e67e17056a0e",
+        "merkle_root_hex": "adca6f3fbc500ffdc87c4eefc2a648e4e6646ac12fc5f32ffdb7a99ef417798e",
+        "seq": 4,
+        "timestamp_ns": 1765800000004000000
+      },
+      "task_id": "SG-S13-01-VALID"
+    },
+    "proof_2a_injected_failure_and_bounded_retry": {
+      "attempt_count": 2,
+      "attempts": [
+        {
+          "adversary": {
+            "details": {
+              "violations": [
+                "Uses W3C WGSL §15.2 reserved identifier 'active'",
+                "WGSL select() third argument must be bool, not u32 literal"
+              ]
+            },
+            "evidence_boundaries": [],
+            "failure_code": "E_DOMAIN_VERIFICATION_FAIL",
+            "stage": "Adversary",
+            "status": "FAIL",
+            "summary": "Static WGSL adversary caught 2 violation(s): Uses W3C WGSL §15.2 reserved identifier 'active'; WGSL select() third argument must be bool, not u32 literal"
+          },
+          "attempt": 1,
+          "executor": {
+            "details": {
+              "attempt": 1,
+              "prior_error_received": null,
+              "wgsl_code": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;\n@group(0) @binding(1) var<storage, read_write> output_buf: array<f32>;\n\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n    let idx = gid.x;\n    if (idx < arrayLength(&input_buf)) {\n        let active = input_buf[idx] * 1.25 + 0.5;\n        output_buf[idx] = select(0.0, active, 1u);\n    }\n}\n",
+              "wgsl_sha256": "70a0a510ddaeb681ab31d8abccfdd42ea9644de6c42dfe67f6e03a75cba2ed92"
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "Candidate WGSL kernel emitted for attempt 1",
+                "evidence_id": "SG-S13-02-INJECTED-RETRY-exec-1",
+                "extraction_origin": "DIRECT_OBSERVATION",
+                "failure_code": null,
+                "limitations": "Emission only; does not establish compilation or numerical validity.",
+                "source_locator": {
+                  "filename": "SG-S13-02-INJECTED-RETRY_attempt_1.wgsl",
+                  "locator": "lines 1-11",
+                  "sha256": "70a0a510ddaeb681ab31d8abccfdd42ea9644de6c42dfe67f6e03a75cba2ed92",
+                  "verbatim_excerpt": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;"
+                },
+                "status": "PASS",
+                "verdict": "SUPPORTS"
+              }
+            ],
+            "failure_code": null,
+            "stage": "Executor",
+            "status": "PASS",
+            "summary": "Emitted WGSL candidate (attempt 1, 11 lines)"
+          },
+          "verifier": {
+            "details": {
+              "adapter": {
+                "architecture": "rdna-2",
+                "description": "",
+                "device": "",
+                "hardware_check": "Verified hardware GPU adapter (amd/rdna-2)",
+                "isFallbackAdapter": false,
+                "runtime_metadata": {
+                  "browser_channel": "msedge",
+                  "browser_version": "160.0.4443.13",
+                  "os_platform": "Windows-11-10.0.26340-SP0",
+                  "python_version": "3.12.10",
+                  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0"
+                },
+                "vendor": "amd",
+                "wgpu_fallback_reason": "OSError: cannot load library '<PYTHON_SITE_PACKAGES>\\wgpu\\resources\\wgpu_native-release.dll': error 0x11c7"
+              },
+              "backend": "dawn_tint_msedge_webgpu",
+              "compile_errors": [
+                {
+                  "col": 13,
+                  "line": 8,
+                  "message": "'active' is a reserved keyword"
+                }
+              ],
+              "failure_code": "E_DOMAIN_VERIFICATION_FAIL",
+              "gpu_output": null,
+              "status": "FAIL"
+            },
+            "evidence_boundaries": [],
+            "failure_code": "E_DOMAIN_VERIFICATION_FAIL",
+            "stage": "Verifier",
+            "status": "FAIL",
+            "summary": "Hardware WebGPU compiler (dawn_tint_msedge_webgpu) rejected WGSL: [{'line': 8, 'col': 13, 'message': \"'active' is a reserved keyword\"}]"
+          }
+        },
+        {
+          "adversary": {
+            "details": {
+              "violations": []
+            },
+            "evidence_boundaries": [],
+            "failure_code": null,
+            "stage": "Adversary",
+            "status": "PASS",
+            "summary": "Static WGSL boundary/reserved-word/buffer-limit checks passed"
+          },
+          "attempt": 2,
+          "executor": {
+            "details": {
+              "attempt": 2,
+              "prior_error_received": "Adversary(FAIL): Static WGSL adversary caught 2 violation(s): Uses W3C WGSL §15.2 reserved identifier 'active'; WGSL select() third argument must be bool, not u32 literal | Verifier(FAIL): Hardware WebGPU compiler (dawn_tint_msedge_webgpu) rejected WGSL: [{'line': 8, 'col': 13, 'message': \"'active' is a reserved keyword\"}]",
+              "wgsl_code": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;\n@group(0) @binding(1) var<storage, read_write> output_buf: array<f32>;\n\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n    let idx = gid.x;\n    if (idx < arrayLength(&input_buf)) {\n        let val = input_buf[idx] * 1.25 + 0.5;\n        output_buf[idx] = clamp(val, 0.0, 10.0);\n    }\n}\n",
+              "wgsl_sha256": "669d172c7ff435ce3ea5605c97edb3caeaac4265035a3556e225fcb0c4cce681"
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "Candidate WGSL kernel emitted for attempt 2",
+                "evidence_id": "SG-S13-02-INJECTED-RETRY-exec-2",
+                "extraction_origin": "DIRECT_OBSERVATION",
+                "failure_code": null,
+                "limitations": "Emission only; does not establish compilation or numerical validity.",
+                "source_locator": {
+                  "filename": "SG-S13-02-INJECTED-RETRY_attempt_2.wgsl",
+                  "locator": "lines 1-11",
+                  "sha256": "669d172c7ff435ce3ea5605c97edb3caeaac4265035a3556e225fcb0c4cce681",
+                  "verbatim_excerpt": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;"
+                },
+                "status": "PASS",
+                "verdict": "SUPPORTS"
+              }
+            ],
+            "failure_code": null,
+            "stage": "Executor",
+            "status": "PASS",
+            "summary": "Emitted WGSL candidate (attempt 2, 11 lines)"
+          },
+          "verifier": {
+            "details": {
+              "adapter": {
+                "architecture": "rdna-2",
+                "description": "",
+                "device": "",
+                "hardware_check": "Verified hardware GPU adapter (amd/rdna-2)",
+                "isFallbackAdapter": false,
+                "runtime_metadata": {
+                  "browser_channel": "msedge",
+                  "browser_version": "160.0.4443.13",
+                  "os_platform": "Windows-11-10.0.26340-SP0",
+                  "python_version": "3.12.10",
+                  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0"
+                },
+                "vendor": "amd",
+                "wgpu_fallback_reason": "OSError: cannot load library '<PYTHON_SITE_PACKAGES>\\wgpu\\resources\\wgpu_native-release.dll': error 0x11c7"
+              },
+              "backend": "dawn_tint_msedge_webgpu",
+              "cpu_expected_sample": [
+                0.0,
+                0.0,
+                0.5,
+                0.8125
+              ],
+              "gpu_output_sample": [
+                0,
+                0,
+                0.5,
+                0.8125
+              ],
+              "max_abs_err": 0.0,
+              "tolerance": 1e-05
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "GPU compute output matches CPU oracle within abs tol 1e-05",
+                "evidence_id": "SG-S13-02-INJECTED-RETRY-verify-2",
+                "extraction_origin": "COMPUTED",
+                "failure_code": null,
+                "limitations": "Establishes WGSL compilation and numerical parity on the tested 16-element vector on this adapter.",
+                "source_locator": {
+                  "filename": "SG-S13-02-INJECTED-RETRY_attempt_2.wgsl",
+                  "locator": "backend=dawn_tint_msedge_webgpu",
+                  "sha256": "669d172c7ff435ce3ea5605c97edb3caeaac4265035a3556e225fcb0c4cce681",
+                  "verbatim_excerpt": null
+                },
+                "status": "PASS",
+                "verdict": "SUPPORTS"
+              }
+            ],
+            "failure_code": null,
+            "stage": "Verifier",
+            "status": "PASS",
+            "summary": "Hardware dawn_tint_msedge_webgpu compiled & matched CPU oracle (max_abs_err=0.00e+00 <= 1.0e-05)"
+          }
+        }
+      ],
+      "domain": "shadergate_wgsl",
+      "failure_code": null,
+      "final_status": "PASS",
+      "gatekeeper": {
+        "details": {
+          "domain": "shadergate_wgsl",
+          "max_retries": 2
+        },
+        "evidence_boundaries": [],
+        "failure_code": null,
+        "stage": "Gatekeeper",
+        "status": "PASS",
+        "summary": "Prerequisites, contracts, and Layer 3 zero-conflict check passed"
+      },
+      "input_sha256": "1eb9308b8e55bb931dde7f342d1e5736c6dd01aee8d7afa5d1e581c4e6240267",
+      "limitations": "Establishes computational consistency against declared rules and tolerances; does not assert external physical truth beyond the declared model.",
+      "merkle_root_hex": "89a4b5dc05394afc24a9437db09a597e52d77e25cb420936a86a4cb48857c67a",
+      "recorder": {
+        "leaf_hash_hex": "1fc369dfde9ab000de0a8e5c5b3486ab04d33d798be39229b3611b4afbd3ce39",
+        "merkle_root_hex": "89a4b5dc05394afc24a9437db09a597e52d77e25cb420936a86a4cb48857c67a",
+        "seq": 12,
+        "timestamp_ns": 1765800000012000000
+      },
+      "task_id": "SG-S13-02-INJECTED-RETRY"
+    },
+    "proof_2b_numerical_drift_exhausted_no_auto_accept": {
+      "attempt_count": 2,
+      "attempts": [
+        {
+          "adversary": {
+            "details": {
+              "violations": []
+            },
+            "evidence_boundaries": [],
+            "failure_code": null,
+            "stage": "Adversary",
+            "status": "PASS",
+            "summary": "Static WGSL boundary/reserved-word/buffer-limit checks passed"
+          },
+          "attempt": 1,
+          "executor": {
+            "details": {
+              "attempt": 1,
+              "prior_error_received": null,
+              "wgsl_code": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;\n@group(0) @binding(1) var<storage, read_write> output_buf: array<f32>;\n\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n    let idx = gid.x;\n    if (idx < arrayLength(&input_buf)) {\n        let val = input_buf[idx] * 2.0 + 0.5;\n        output_buf[idx] = clamp(val, 0.0, 10.0);\n    }\n}\n",
+              "wgsl_sha256": "af0c4a1cb3671af5cbecfe24c9cb2a0b61eedaa659688773b5ece4a58cce685b"
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "Candidate WGSL kernel emitted for attempt 1",
+                "evidence_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST-exec-1",
+                "extraction_origin": "DIRECT_OBSERVATION",
+                "failure_code": null,
+                "limitations": "Emission only; does not establish compilation or numerical validity.",
+                "source_locator": {
+                  "filename": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST_attempt_1.wgsl",
+                  "locator": "lines 1-11",
+                  "sha256": "af0c4a1cb3671af5cbecfe24c9cb2a0b61eedaa659688773b5ece4a58cce685b",
+                  "verbatim_excerpt": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;"
+                },
+                "status": "PASS",
+                "verdict": "SUPPORTS"
+              }
+            ],
+            "failure_code": null,
+            "stage": "Executor",
+            "status": "PASS",
+            "summary": "Emitted WGSL candidate (attempt 1, 11 lines)"
+          },
+          "verifier": {
+            "details": {
+              "adapter": {
+                "architecture": "rdna-2",
+                "description": "",
+                "device": "",
+                "hardware_check": "Verified hardware GPU adapter (amd/rdna-2)",
+                "isFallbackAdapter": false,
+                "runtime_metadata": {
+                  "browser_channel": "msedge",
+                  "browser_version": "160.0.4443.13",
+                  "os_platform": "Windows-11-10.0.26340-SP0",
+                  "python_version": "3.12.10",
+                  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0"
+                },
+                "vendor": "amd",
+                "wgpu_fallback_reason": "OSError: cannot load library '<PYTHON_SITE_PACKAGES>\\wgpu\\resources\\wgpu_native-release.dll': error 0x11c7"
+              },
+              "backend": "dawn_tint_msedge_webgpu",
+              "cpu_expected_sample": [
+                0.0,
+                0.0,
+                0.5,
+                0.8125
+              ],
+              "gpu_output_sample": [
+                0,
+                0,
+                0.5,
+                1
+              ],
+              "max_abs_err": 3.0,
+              "tolerance": 1e-05
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "GPU compute output matches CPU oracle within abs tol 1e-05",
+                "evidence_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST-verify-1",
+                "extraction_origin": "COMPUTED",
+                "failure_code": "E_DOMAIN_VERIFICATION_FAIL",
+                "limitations": "Establishes WGSL compilation and numerical parity on the tested 16-element vector on this adapter.",
+                "source_locator": {
+                  "filename": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST_attempt_1.wgsl",
+                  "locator": "backend=dawn_tint_msedge_webgpu",
+                  "sha256": "af0c4a1cb3671af5cbecfe24c9cb2a0b61eedaa659688773b5ece4a58cce685b",
+                  "verbatim_excerpt": null
+                },
+                "status": "FAIL",
+                "verdict": "CONTRADICTS"
+              }
+            ],
+            "failure_code": "E_DOMAIN_VERIFICATION_FAIL",
+            "stage": "Verifier",
+            "status": "FAIL",
+            "summary": "GPU/CPU numerical divergence: max_abs_err=3.000000 > tolerance 1.0e-05"
+          }
+        },
+        {
+          "adversary": {
+            "details": {
+              "violations": []
+            },
+            "evidence_boundaries": [],
+            "failure_code": null,
+            "stage": "Adversary",
+            "status": "PASS",
+            "summary": "Static WGSL boundary/reserved-word/buffer-limit checks passed"
+          },
+          "attempt": 2,
+          "executor": {
+            "details": {
+              "attempt": 2,
+              "prior_error_received": "Verifier(FAIL): GPU/CPU numerical divergence: max_abs_err=3.000000 > tolerance 1.0e-05",
+              "wgsl_code": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;\n@group(0) @binding(1) var<storage, read_write> output_buf: array<f32>;\n\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) gid: vec3<u32>) {\n    let idx = gid.x;\n    if (idx < arrayLength(&input_buf)) {\n        let val = input_buf[idx] * 2.0 + 0.5;\n        output_buf[idx] = clamp(val, 0.0, 10.0);\n    }\n}\n",
+              "wgsl_sha256": "af0c4a1cb3671af5cbecfe24c9cb2a0b61eedaa659688773b5ece4a58cce685b"
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "Candidate WGSL kernel emitted for attempt 2",
+                "evidence_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST-exec-2",
+                "extraction_origin": "DIRECT_OBSERVATION",
+                "failure_code": null,
+                "limitations": "Emission only; does not establish compilation or numerical validity.",
+                "source_locator": {
+                  "filename": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST_attempt_2.wgsl",
+                  "locator": "lines 1-11",
+                  "sha256": "af0c4a1cb3671af5cbecfe24c9cb2a0b61eedaa659688773b5ece4a58cce685b",
+                  "verbatim_excerpt": "@group(0) @binding(0) var<storage, read> input_buf: array<f32>;"
+                },
+                "status": "PASS",
+                "verdict": "SUPPORTS"
+              }
+            ],
+            "failure_code": null,
+            "stage": "Executor",
+            "status": "PASS",
+            "summary": "Emitted WGSL candidate (attempt 2, 11 lines)"
+          },
+          "verifier": {
+            "details": {
+              "adapter": {
+                "architecture": "rdna-2",
+                "description": "",
+                "device": "",
+                "hardware_check": "Verified hardware GPU adapter (amd/rdna-2)",
+                "isFallbackAdapter": false,
+                "runtime_metadata": {
+                  "browser_channel": "msedge",
+                  "browser_version": "160.0.4443.13",
+                  "os_platform": "Windows-11-10.0.26340-SP0",
+                  "python_version": "3.12.10",
+                  "user_agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/160.0.0.0 Safari/537.36 Edg/160.0.0.0"
+                },
+                "vendor": "amd",
+                "wgpu_fallback_reason": "OSError: cannot load library '<PYTHON_SITE_PACKAGES>\\wgpu\\resources\\wgpu_native-release.dll': error 0x11c7"
+              },
+              "backend": "dawn_tint_msedge_webgpu",
+              "cpu_expected_sample": [
+                0.0,
+                0.0,
+                0.5,
+                0.8125
+              ],
+              "gpu_output_sample": [
+                0,
+                0,
+                0.5,
+                1
+              ],
+              "max_abs_err": 3.0,
+              "tolerance": 1e-05
+            },
+            "evidence_boundaries": [
+              {
+                "claim": "GPU compute output matches CPU oracle within abs tol 1e-05",
+                "evidence_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST-verify-2",
+                "extraction_origin": "COMPUTED",
+                "failure_code": "E_DOMAIN_VERIFICATION_FAIL",
+                "limitations": "Establishes WGSL compilation and numerical parity on the tested 16-element vector on this adapter.",
+                "source_locator": {
+                  "filename": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST_attempt_2.wgsl",
+                  "locator": "backend=dawn_tint_msedge_webgpu",
+                  "sha256": "af0c4a1cb3671af5cbecfe24c9cb2a0b61eedaa659688773b5ece4a58cce685b",
+                  "verbatim_excerpt": null
+                },
+                "status": "FAIL",
+                "verdict": "CONTRADICTS"
+              }
+            ],
+            "failure_code": "E_DOMAIN_VERIFICATION_FAIL",
+            "stage": "Verifier",
+            "status": "FAIL",
+            "summary": "GPU/CPU numerical divergence: max_abs_err=3.000000 > tolerance 1.0e-05"
+          }
+        }
+      ],
+      "domain": "shadergate_wgsl",
+      "failure_code": "E_RETRY_EXHAUSTED",
+      "final_status": "FAIL",
+      "gatekeeper": {
+        "details": {
+          "domain": "shadergate_wgsl",
+          "max_retries": 1
+        },
+        "evidence_boundaries": [],
+        "failure_code": null,
+        "stage": "Gatekeeper",
+        "status": "PASS",
+        "summary": "Prerequisites, contracts, and Layer 3 zero-conflict check passed"
+      },
+      "input_sha256": "1eb9308b8e55bb931dde7f342d1e5736c6dd01aee8d7afa5d1e581c4e6240267",
+      "limitations": "Establishes computational consistency against declared rules and tolerances; does not assert external physical truth beyond the declared model.",
+      "merkle_root_hex": "9a0c94645f14f3a49db662a53b0242cc5bef04e0566781141b2734363334ea9f",
+      "recorder": {
+        "leaf_hash_hex": "15b4aeb97a8ada1eed95c06af87c6f18e92817a193fc218f3dffec9afda4f2b2",
+        "merkle_root_hex": "9a0c94645f14f3a49db662a53b0242cc5bef04e0566781141b2734363334ea9f",
+        "seq": 20,
+        "timestamp_ns": 1765800000020000000
+      },
+      "task_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST"
+    },
+    "proof_3_ledger_tamper_rejection": {
+      "clean_verification": {
+        "failure_code": null,
+        "index": 3,
+        "leaf_hash_hex": "cfd5e713b1bab443ea66d59a5ca812869bebfc275969f16454c31f9a96977907",
+        "merkle_root_hex": "9a0c94645f14f3a49db662a53b0242cc5bef04e0566781141b2734363334ea9f",
+        "proof_hex": [
+          "8a77ccb1c15b4c6f4240516838854eb249bf0489a03e505d093d49da756017d1",
+          "89b206b09a4cb046b6e6755602f9bc1a7e8dfc545feaded27df31aaa8ec6dfa0",
+          "7c32bd9fef0cbc76b37acc69eecddf7a6140ec1fa1ecf2f1ab34b984ad6e59f5",
+          "149216d2cb68c4c59d8986adccf2912b1fd7731fcbf046a73f2273e54736652a",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "reason": "RFC 6962 inclusion proof verified",
+        "status": "PASS"
+      },
+      "tampered_verification": {
+        "failure_code": "E_TAMPER_DETECTED",
+        "index": 3,
+        "leaf_hash_hex": "07f374ff7930ea15363d8d6a634b016935ec6c54f891855d23a0df914b0e24bd",
+        "merkle_root_hex": "9a0c94645f14f3a49db662a53b0242cc5bef04e0566781141b2734363334ea9f",
+        "proof_hex": [
+          "8a77ccb1c15b4c6f4240516838854eb249bf0489a03e505d093d49da756017d1",
+          "89b206b09a4cb046b6e6755602f9bc1a7e8dfc545feaded27df31aaa8ec6dfa0",
+          "7c32bd9fef0cbc76b37acc69eecddf7a6140ec1fa1ecf2f1ab34b984ad6e59f5",
+          "149216d2cb68c4c59d8986adccf2912b1fd7731fcbf046a73f2273e54736652a",
+          "532413a2255dc82f21ebe295dc9e8145a2c1fa470c633a3b03c89c8520259b4d"
+        ],
+        "reason": "RFC 6962 inclusion proof rejected: leaf hash does not match committed Merkle root",
+        "status": "FAIL"
+      }
+    },
+    "proof_4_claim_ledger_stale_propagation": {
+      "claims": [
+        {
+          "claim_id": "CLM-01",
+          "depends_on": [],
+          "failure_code": null,
+          "invalidation_status": "REVISED",
+          "statement": "WGSL kernel compiles cleanly on hardware WebGPU (re-verified after backend provenance lock)",
+          "status": "PASS",
+          "supporting_evidence": [
+            "SG-S13-01-VALID-verify-1"
+          ]
+        },
+        {
+          "claim_id": "CLM-02",
+          "depends_on": [
+            "CLM-01"
+          ],
+          "failure_code": null,
+          "invalidation_status": "VALID",
+          "statement": "GPU output matches CPU oracle within 1e-5",
+          "status": "PASS",
+          "supporting_evidence": [
+            "SG-S13-01-VALID-verify-1"
+          ]
+        },
+        {
+          "claim_id": "CLM-03",
+          "depends_on": [
+            "CLM-02"
+          ],
+          "failure_code": null,
+          "invalidation_status": "VALID",
+          "statement": "ShaderGate slice ready for G7 release",
+          "status": "PASS",
+          "supporting_evidence": [
+            "CLM-02"
+          ]
+        }
+      ],
+      "stale_remaining_after_reeval": [],
+      "stale_snapshot_before_reeval": [
+        "CLM-02",
+        "CLM-03"
+      ],
+      "stale_triggered_on_revise": [
+        "CLM-02",
+        "CLM-03"
+      ]
+    },
+    "proof_6_cohort_economics_and_qa": {
+      "cohort_size": 3,
+      "costs_usd": {
+        "cost_per_accepted_task_exact_usd": 4.78305,
+        "cost_per_accepted_task_formula_usd": 4.7795,
+        "retry_cost_ratio_r_retry": 0.6389,
+        "total_cohort_cost_usd": 9.5661,
+        "total_human_qa_usd": 9.5,
+        "total_inference_usd": 0.036,
+        "total_infra_usd": 0.0021,
+        "total_retry_usd": 0.023,
+        "total_tool_usd": 0.005
+      },
+      "outcomes": {
+        "human_accepted_success_count": 2,
+        "human_accepted_success_rate_A": 0.6667,
+        "machine_verified_success_count": 2,
+        "machine_verified_success_rate": 0.6667,
+        "model_generated_success_count": 3,
+        "model_generated_success_rate": 1.0
+      },
+      "qa_capacity_model": {
+        "available_review_minutes_per_day": 120.0,
+        "avg_review_minutes_per_task": 3.1667,
+        "bottleneck_detected": false,
+        "incoming_tasks_per_day": 20.0,
+        "q_capacity_tasks_per_day": 37.89
+      },
+      "records": [
+        {
+          "human_accepted_ok": true,
+          "human_qa_cost_usd": 2.0,
+          "human_qa_minutes": 2.0,
+          "human_qa_rate_usd_per_hour": 60.0,
+          "inference_cost_usd": 0.012,
+          "infra_cost_usd": 0.0005,
+          "machine_verified_ok": true,
+          "model_generated_ok": true,
+          "retry_cost_usd": 0.0,
+          "retry_count": 0,
+          "task_id": "SG-S13-01-VALID",
+          "thinking_tokens": 850,
+          "tokens_in": 1400,
+          "tokens_out": 320,
+          "tool_cost_usd": 0.001,
+          "total_cost_usd": 2.0135
+        },
+        {
+          "human_accepted_ok": true,
+          "human_qa_cost_usd": 3.5,
+          "human_qa_minutes": 3.5,
+          "human_qa_rate_usd_per_hour": 60.0,
+          "inference_cost_usd": 0.012,
+          "infra_cost_usd": 0.0008,
+          "machine_verified_ok": true,
+          "model_generated_ok": true,
+          "retry_cost_usd": 0.011,
+          "retry_count": 1,
+          "task_id": "SG-S13-02-INJECTED-RETRY",
+          "thinking_tokens": 1600,
+          "tokens_in": 2600,
+          "tokens_out": 590,
+          "tool_cost_usd": 0.002,
+          "total_cost_usd": 3.5258
+        },
+        {
+          "human_accepted_ok": false,
+          "human_qa_cost_usd": 4.0,
+          "human_qa_minutes": 4.0,
+          "human_qa_rate_usd_per_hour": 60.0,
+          "inference_cost_usd": 0.012,
+          "infra_cost_usd": 0.0008,
+          "machine_verified_ok": false,
+          "model_generated_ok": true,
+          "retry_cost_usd": 0.012,
+          "retry_count": 1,
+          "task_id": "SG-S13-03-NUMERICAL-DRIFT-EXHAUST",
+          "thinking_tokens": 1500,
+          "tokens_in": 2500,
+          "tokens_out": 550,
+          "tool_cost_usd": 0.002,
+          "total_cost_usd": 4.0268
+        }
+      ]
+    }
+  },
+  "release_mode": false,
+  "signature": {
+    "algorithm": "Ed25519",
+    "key_id": "ephemeral-session-key",
+    "key_origin": "ephemeral_session",
+    "merkle_root_hex": "9a0c94645f14f3a49db662a53b0242cc5bef04e0566781141b2734363334ea9f",
+    "payload_sha256": "e3defb38226791e2e11621d5590a5922b9532a0519015f902f44c5e1d727a0b4",
+    "public_key_fingerprint": "09ea6b0f808990aff115dc712dd152d7857b2ec78c3ee807bcafcb9f051c84af",
+    "public_key_hex": "03b037bf3e8cd3e7aa97d4f3331b36564325c2f488554da10d2ebc769bd7522f",
+    "signature_hex": "d06422f5fe40e52f685076b4c75d1e3dd0de471184616759e0605aaba8c1b3e26e3336a264ecf5080c579a8a2ef5bd59cdfd182d5e104c6e50fa27fd9e1fbe07"
+  },
+  "spec_reference": "AI_PRODUCTION_CONTROL_SPEC_v1.0"
+}

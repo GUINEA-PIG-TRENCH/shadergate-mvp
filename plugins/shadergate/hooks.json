@@ -1,0 +1,43 @@
+{
+  "shadergate-opencode-gate": {
+    "enabled": true,
+    "PreInvocation": [
+      {
+        "type": "command",
+        "command": "node ./lib/stop_hook.mjs pre-invocation",
+        "timeout": 5
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "^run_command$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./lib/stop_hook.mjs pre-tool-use",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "^(write_file|edit_file|write_to_file|replace_file_content|multi_replace_file_content|multi_edit|apply_patch|run_command)$",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./lib/stop_hook.mjs post-tool-use",
+            "timeout": 5
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "node ./lib/stop_hook.mjs stop-gate",
+        "timeout": 10
+      }
+    ]
+  }
+}

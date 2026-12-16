@@ -1,0 +1,14 @@
+{
+  "name": "shadergate",
+  "displayName": "ShaderGate (OpenCode v1.1.2)",
+  "version": "0.1.0",
+  "description": "Client-side OpenCode v1.1.2 WebGPU/TSL shader validator, authoring rules, and fail-closed Stop hook gate.",
+  "author": {
+    "name": "Guinea Pig Trench LLC"
+  },
+  "suggestedPrompts": [
+    "Validate my WebGPU/TSL shader files against OpenCode v1.1.2 rules",
+    "Refactor legacy WGSL/GLSL bindings in this shader into an OpenCode v1.1.2 module",
+    "Audit this shader module for deterministic fallbackUniforms and required exports"
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "name": "shadergate-mvp",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ShaderGate (GPT-TSL-GATE-SDK) 48-hour MVP — Guinea Pig Trench LLC (PA Entity #13674084)",
+  "type": "module",
+  "scripts": {
+    "start": "node api/server.mjs",
+    "test": "node --test tests/negative/invalid_opencode_and_tampered_webhook.test.mjs tests/plugin/shadergate_plugin.test.mjs tests/milestone4_checkout_and_keys.test.mjs",
+    "test:server": "node --test tests/negative/invalid_opencode_and_tampered_webhook.test.mjs tests/milestone4_checkout_and_keys.test.mjs",
+    "test:plugin": "node --test tests/plugin/shadergate_plugin.test.mjs"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

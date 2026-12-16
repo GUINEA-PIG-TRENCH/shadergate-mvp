@@ -1,0 +1,8 @@
+node_modules/
+.shadergate/
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx

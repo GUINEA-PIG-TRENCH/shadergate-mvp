@@ -46,10 +46,16 @@ test('Fail-Closed Gate: rejects 1-byte-mutated Stripe webhook and deprecated Web
       type: 'checkout.session.completed',
       data: {
         object: {
-          customer_id: 'cus_studio_alpha',
-          sku: SKU_ID,
-          amount_cents: 29900,
-          billing_interval: 'month',
+          id: 'cs_test_001',
+          object: 'checkout.session',
+          customer: 'cus_studio_alpha',
+          mode: 'subscription',
+          payment_status: 'paid',
+          metadata: {
+            sku: SKU_ID,
+            amount_cents: '29900',
+            billing_interval: 'month',
+          },
         },
       },
     });

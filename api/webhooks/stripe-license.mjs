@@ -142,7 +142,19 @@ export function handleStripeLicenseWebhook({ rawBody, signatureHeader, webhookSe
     };
   }
 
-  if (data.sku !== SKU_ID || !isValidSkuAmountCents(data.amount_cents, data.billing_interval)) {
+  const metadata = data.metadata ?? {};
+  const amountCentsRaw = metadata.amount_cents;
+  const amountCents =
+    typeof amountCentsRaw === 'string' && /^\d+$/.test(amountCentsRaw)
+      ? Number(amountCentsRaw)
+      : Number.NaN;
+  const billingInterval = metadata.billing_interval;
+
+  if (
+    metadata.sku !== SKU_ID ||
+    !Number.isSafeInteger(amountCents) ||
+    !isValidSkuAmountCents(amountCents, billingInterval)
+  ) {
     return {
       status: 422,
       body: {
@@ -154,13 +166,13 @@ export function handleStripeLicenseWebhook({ rawBody, signatureHeader, webhookSe
   }
 
   const nowSec = Math.floor(Date.now() / 1000);
-  const ttlSec = data.billing_interval === 'year' ? 365 * 86400 : 30 * 86400;
+  const ttlSec = billingInterval === 'year' ? 365 * 86400 : 30 * 86400;
 
   const claims = {
     iss: 'guinea-pig-trench-llc:pa-13674084',
-    sub: data.customer_id ?? 'cus_unknown',
+    sub: data.customer ?? data.customer_id ?? 'cus_unknown',
     sku: SKU_ID,
-    amount_cents: data.amount_cents,
+    amount_cents: amountCents,
     opencode_version: '1.1.2',
     iat: nowSec,
     exp: nowSec + ttlSec,
@@ -170,8 +182,8 @@ export function handleStripeLicenseWebhook({ rawBody, signatureHeader, webhookSe
   if (store) {
     store.activateEntitlement(claims.sub, {
       sku: SKU_ID,
-      amount_cents: data.amount_cents,
-      billing_interval: data.billing_interval,
+      amount_cents: amountCents,
+      billing_interval: billingInterval,
       exp: claims.exp,
     });
     if (event?.id) store.markEventProcessed(event.id, event.type ?? 'checkout.session.completed');

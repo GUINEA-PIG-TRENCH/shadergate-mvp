@@ -17,3 +17,17 @@
 npm test
 npm start
 ```
+
+## Status
+- Milestone 4 implemented: Stripe checkout metadata validation, persistent Ed25519 signing keys, replay deduplication, revocation, and the client onboarding checklist.
+- `npm test`: 13/13 passing, including negative controls for missing/tampered metadata, tampered webhooks, and deprecated OpenCode bindings.
+- This is a local MVP, not production-hardened. Use Stripe test mode until the webhook and keystore path is reviewed.
+
+## Security
+- No secrets are committed. `.env`, `*.pem`, `*.key`, `*.p12`, and `*.pfx` are ignored.
+- The Stripe webhook requires a valid signature and validates SKU/price metadata before minting a JWT.
+- Ed25519 keys come from `SHADERGATE_PRIVATE_KEY_PEM` / `SHADERGATE_PUBLIC_KEY_PEM`, or are generated under `.shadergate/keys/` with `0600` private-key permissions.
+- Keep private keys out of CI, artifacts, and public logs. Revocation is part of milestone 4; rotate any key that has ever been exposed.
+
+## License
+All rights reserved by Guinea Pig Trench LLC. The commercial SKU and hosted service are licensed separately; contact for terms.

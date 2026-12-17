@@ -45,10 +45,19 @@ test('Milestone 4: Persistent Ed25519 keys survive server restart + replay/revoc
         type: 'checkout.session.completed',
         data: {
           object: {
-            customer_id: 'cus_m4_persist',
-            sku: SKU_ID,
-            amount_cents: 14900,
-            billing_interval: 'month',
+            id: 'cs_test_m4_001',
+            object: 'checkout.session',
+            amount_total: 14900,
+            currency: 'usd',
+            customer: 'cus_m4_persist',
+            mode: 'subscription',
+            payment_status: 'paid',
+            subscription: 'sub_m4_001',
+            metadata: {
+              sku: SKU_ID,
+              amount_cents: '14900',
+              billing_interval: 'month',
+            },
           },
         },
       });
@@ -61,6 +70,7 @@ test('Milestone 4: Persistent Ed25519 keys survive server restart + replay/revoc
       const j1 = await r1.json();
       assert.equal(r1.status, 200);
       assert.ok(j1.mintedJwt);
+      assert.equal(j1.onboardingChecklist.customer_id, 'cus_m4_persist');
       mintedJwt = j1.mintedJwt;
 
       // Replay of same event.id must be deduplicated (zero duplicate JWTs)
@@ -73,6 +83,49 @@ test('Milestone 4: Persistent Ed25519 keys survive server restart + replay/revoc
       assert.equal(replay.status, 200);
       assert.equal(replayJson.duplicate, true);
       assert.equal(replayJson.mintedJwt, null);
+
+      const invalidEvents = [
+        {
+          id: 'evt_m4_missing_metadata',
+          type: 'checkout.session.completed',
+          data: {
+            object: {
+              id: 'cs_test_m4_missing',
+              object: 'checkout.session',
+              customer: 'cus_m4_missing',
+              metadata: { sku: SKU_ID, billing_interval: 'month' },
+            },
+          },
+        },
+        {
+          id: 'evt_m4_tampered_metadata',
+          type: 'checkout.session.completed',
+          data: {
+            object: {
+              id: 'cs_test_m4_tampered',
+              object: 'checkout.session',
+              customer: 'cus_m4_tampered',
+              metadata: { sku: SKU_ID, amount_cents: '99', billing_interval: 'month' },
+            },
+          },
+        },
+      ];
+
+      for (const invalidEvent of invalidEvents) {
+        const invalidBody = JSON.stringify(invalidEvent);
+        const invalidResponse = await fetch(`${s1.baseUrl}/api/webhooks/stripe-license`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'stripe-signature': signStripePayload(invalidBody, WEBHOOK_SECRET),
+          },
+          body: invalidBody,
+        });
+        const invalidJson = await invalidResponse.json();
+        assert.equal(invalidResponse.status, 422);
+        assert.equal(invalidJson.error, 'INVALID_SKU_OR_PRICING_TIER');
+        assert.equal(invalidJson.mintedJwt, null);
+      }
     } finally {
       s1.server.close();
     }
@@ -182,6 +235,9 @@ test('Milestone 4: POST /api/checkout validates pricing tiers and creates Stripe
     const parsedParams = new URLSearchParams(capturedBody);
     assert.equal(parsedParams.get('line_items[0][price_data][unit_amount]'), '149900');
     assert.equal(parsedParams.get('line_items[0][price_data][recurring][interval]'), 'year');
+    assert.equal(parsedParams.get('metadata[sku]'), SKU_ID);
+    assert.equal(parsedParams.get('metadata[amount_cents]'), '149900');
+    assert.equal(parsedParams.get('metadata[billing_interval]'), 'year');
   } finally {
     s.server.close();
   }

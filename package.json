@@ -6,8 +6,8 @@
   "type": "module",
   "scripts": {
     "start": "node api/server.mjs",
-    "test": "node --test tests/negative/invalid_opencode_and_tampered_webhook.test.mjs tests/plugin/shadergate_plugin.test.mjs tests/milestone4_checkout_and_keys.test.mjs tests/security_closure.test.mjs",
-    "test:server": "node --test tests/negative/invalid_opencode_and_tampered_webhook.test.mjs tests/milestone4_checkout_and_keys.test.mjs tests/security_closure.test.mjs",
+    "test": "node --test tests/negative/invalid_opencode_and_tampered_webhook.test.mjs tests/plugin/shadergate_plugin.test.mjs tests/milestone4_checkout_and_keys.test.mjs tests/security_closure.test.mjs tests/milestone1_standalone_verifier.test.mjs",
+    "test:server": "node --test tests/negative/invalid_opencode_and_tampered_webhook.test.mjs tests/milestone4_checkout_and_keys.test.mjs tests/security_closure.test.mjs tests/milestone1_standalone_verifier.test.mjs",
     "test:plugin": "node --test tests/plugin/shadergate_plugin.test.mjs"
   },
   "engines": {

@@ -663,7 +663,9 @@ function validateFileByMode(absPath, mode, displayPath) {
   }
 
   const source = fs.readFileSync(absPath, 'utf8');
-  const result = validateOpenCodeV112(source);
+  const ext = path.extname(absPath).toLowerCase();
+  const kind = ext === '.wgsl' ? 'wgsl' : 'js';
+  const result = validateOpenCodeV112(source, { kind });
 
   if (mode === 'opencode-v1.1.2') {
     if (result.valid) {

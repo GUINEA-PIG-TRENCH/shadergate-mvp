@@ -62,6 +62,16 @@ export function stripJsComments(source) {
 
 export const SUPPORTED_OPENCODE_VERSION = '1.1.2';
 
+const WGSL_VERSION_CONST = /const\s+OPENCODE_VERSION\s*:\s*u32\s*=\s*(\d+)\s*u?\s*;/;
+
+function wgslNumberToVersion(value) {
+  const major = Math.floor(value / 10000);
+  const rest = value % 10000;
+  const minor = Math.floor(rest / 100);
+  const patch = rest % 100;
+  return `${major}.${minor}.${patch}`;
+}
+
 const DEPRECATED_BINDING_PATTERNS = [
   { id: 'legacy_wgsl_stage_attr', regex: /@stage\s*\(\s*(vertex|fragment|compute)\s*\)/ },
   { id: 'legacy_glsl_texture2d', regex: /\btexture2D\s*\(/ },
@@ -75,11 +85,16 @@ const REQUIRED_EXPORTS = ['SHADER_MANIFEST', 'createHardenedPbrMaterial'];
 
 /**
  * @param {string} sourceCode
- * @param {{ requireVersion?: string }} [options]
+ * @param {{ requireVersion?: string, kind?: 'js' | 'wgsl' }} [options]
  * @returns {{ valid: boolean, opencodeVersion: string | null, errors: string[] }}
+ *
+ * kind 'js' (default) expects opencodeVersion = "1.1.2" plus JS exports and
+ * fallbackUniforms. kind 'wgsl' expects the WGSL constant
+ * `const OPENCODE_VERSION: u32 = 10102u;` and skips JS-only export checks.
  */
 export function validateOpenCodeV112(sourceCode, options = {}) {
   const expectedVersion = options.requireVersion ?? SUPPORTED_OPENCODE_VERSION;
+  const kind = options.kind ?? 'js';
   const errors = [];
 
   if (typeof sourceCode !== 'string' || sourceCode.trim().length === 0) {
@@ -92,8 +107,14 @@ export function validateOpenCodeV112(sourceCode, options = {}) {
 
   const cleaned = stripJsComments(sourceCode);
 
-  const versionMatch = cleaned.match(/opencodeVersion\s*[:=]\s*['"]([0-9]+\.[0-9]+\.[0-9]+)['"]/);
-  const detectedVersion = versionMatch ? versionMatch[1] : null;
+  let detectedVersion = null;
+  if (kind === 'wgsl') {
+    const versionMatch = cleaned.match(WGSL_VERSION_CONST);
+    if (versionMatch) detectedVersion = wgslNumberToVersion(Number(versionMatch[1]));
+  } else {
+    const versionMatch = cleaned.match(/opencodeVersion\s*[:=]\s*['"]([0-9]+\.[0-9]+\.[0-9]+)['"]/);
+    detectedVersion = versionMatch ? versionMatch[1] : null;
+  }
   if (detectedVersion !== expectedVersion) {
     errors.push(
       `OpenCode module version mismatch: expected ${expectedVersion}, got ${detectedVersion ?? 'none'}`,
@@ -106,15 +127,17 @@ export function validateOpenCodeV112(sourceCode, options = {}) {
     }
   }
 
-  for (const exportName of REQUIRED_EXPORTS) {
-    const exportRegex = new RegExp(`\\bexport\\s+(?:const|function|async\\s+function)\\s+${exportName}\\b`);
-    if (!exportRegex.test(cleaned)) {
-      errors.push(`Missing required OpenCode export: ${exportName}`);
+  if (kind !== 'wgsl') {
+    for (const exportName of REQUIRED_EXPORTS) {
+      const exportRegex = new RegExp(`\\bexport\\s+(?:const|function|async\\s+function)\\s+${exportName}\\b`);
+      if (!exportRegex.test(cleaned)) {
+        errors.push(`Missing required OpenCode export: ${exportName}`);
+      }
     }
-  }
 
-  if (!cleaned.includes('fallbackUniforms')) {
-    errors.push('Missing deterministic fallbackUniforms definition');
+    if (!cleaned.includes('fallbackUniforms')) {
+      errors.push('Missing deterministic fallbackUniforms definition');
+    }
   }
 
   return {

@@ -309,13 +309,13 @@ test('Stop hook Category B raw .wgsl (valid passes without JS exports; deprecate
     const wgslPath = path.join(workspace, 'kernels', 'erosion.wgsl');
     await fs.mkdir(path.dirname(wgslPath), { recursive: true });
 
-    // Valid for the static lexical preflight: non-comment version declaration,
-        // no JS exports, no deprecated bindings.
-        await fs.writeFile(
-          wgslPath,
-          'opencodeVersion = "1.1.2"\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) id: vec3<u32>) {}\n',
-          'utf8',
-        );
+    // Valid for the static lexical preflight: non-comment WGSL version
+    // constant, no JS exports, no deprecated bindings.
+    await fs.writeFile(
+      wgslPath,
+      'const OPENCODE_VERSION: u32 = 10102u;\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) id: vec3<u32>) {}\n',
+      'utf8',
+    );
     runHook('pre-invocation', { conversationId: convId, invocationNum: 0, cwd: workspace }, { pluginData });
     runHook(
       'post-tool-use',

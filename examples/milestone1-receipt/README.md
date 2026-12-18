@@ -14,7 +14,7 @@ Files:
   verification evidence plus a base64 Ed25519 signature over the canonical
   payload (all fields except `signature`).
 - `verify-receipt.mjs` — zero-dependency verifier (node:crypto and node:fs only).
-- `generate-receipt.mjs` — regenerates the keypair and signed bundle.
+- `generate-receipt.mjs` — executes a real command, hashes stdout/stderr, and signs the bundle.
 
 Verify:
 
@@ -28,10 +28,10 @@ From the repository root:
 node examples/milestone1-receipt/verify-receipt.mjs examples/milestone1-receipt
 ```
 
-Regenerate (new keypair and receipt; the private key is not written):
+Regenerate (executes the specified command; private key is not written):
 
 ```bash
-node generate-receipt.mjs
+node generate-receipt.mjs -- npm test
 ```
 
 Non-claims: this receipt proves artifact integrity, recorded execution

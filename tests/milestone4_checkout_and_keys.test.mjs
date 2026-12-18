@@ -8,6 +8,10 @@ import { fileURLToPath } from 'node:url';
 import { createShaderGateServer } from '../api/server.mjs';
 import { SKU_ID } from '../api/webhooks/stripe-license.mjs';
 
+process.env.SHADERGATE_ALLOW_TEST_SECRETS = '1';
+process.env.SHADERGATE_APP_ORIGIN = 'http://127.0.0.1:3000';
+process.env.SHADERGATE_RELEASE_BASE_URL = 'http://127.0.0.1:3000';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const VALID_SHADER_PATH = path.resolve(__dirname, '../src/shaders/hardened_pbr_tsl.js');
 const WEBHOOK_SECRET = 'whsec_m4_test_secret';
@@ -53,8 +57,13 @@ test('Milestone 4: Persistent Ed25519 keys survive server restart + replay/revoc
             mode: 'subscription',
             payment_status: 'paid',
             subscription: 'sub_m4_001',
+            line_items: {
+              data: [{ price: { id: 'price_test_standard_monthly' } }],
+            },
             metadata: {
               sku: SKU_ID,
+              tier: 'standard_monthly',
+              price_id: 'price_test_standard_monthly',
               amount_cents: '14900',
               billing_interval: 'month',
             },
@@ -86,7 +95,7 @@ test('Milestone 4: Persistent Ed25519 keys survive server restart + replay/revoc
 
       const invalidEvents = [
         {
-          id: 'evt_m4_missing_metadata',
+          id: 'evt_m4_missing_price',
           type: 'checkout.session.completed',
           data: {
             object: {
@@ -96,6 +105,7 @@ test('Milestone 4: Persistent Ed25519 keys survive server restart + replay/revoc
               metadata: { sku: SKU_ID, billing_interval: 'month' },
             },
           },
+          expectedError: 'MISSING_PRICE_ID',
         },
         {
           id: 'evt_m4_tampered_metadata',
@@ -105,13 +115,24 @@ test('Milestone 4: Persistent Ed25519 keys survive server restart + replay/revoc
               id: 'cs_test_m4_tampered',
               object: 'checkout.session',
               customer: 'cus_m4_tampered',
-              metadata: { sku: SKU_ID, amount_cents: '99', billing_interval: 'month' },
+              line_items: {
+                data: [{ price: { id: 'price_test_standard_monthly' } }],
+              },
+              metadata: {
+                sku: SKU_ID,
+                tier: 'standard_monthly',
+                price_id: 'price_test_standard_monthly',
+                amount_cents: '99',
+                billing_interval: 'month',
+              },
             },
           },
+          expectedError: 'METADATA_PRICE_MISMATCH',
         },
       ];
 
       for (const invalidEvent of invalidEvents) {
+        const expectedError = invalidEvent.expectedError;
         const invalidBody = JSON.stringify(invalidEvent);
         const invalidResponse = await fetch(`${s1.baseUrl}/api/webhooks/stripe-license`, {
           method: 'POST',
@@ -122,8 +143,12 @@ test('Milestone 4: Persistent Ed25519 keys survive server restart + replay/revoc
           body: invalidBody,
         });
         const invalidJson = await invalidResponse.json();
-        assert.equal(invalidResponse.status, 422);
-        assert.equal(invalidJson.error, 'INVALID_SKU_OR_PRICING_TIER');
+        assert.equal(
+          invalidResponse.status,
+          422,
+          `event ${invalidEvent.id} returned ${invalidResponse.status}: ${invalidJson.error}`,
+        );
+        assert.equal(invalidJson.error, expectedError, `unexpected webhook error: ${invalidJson.error}`);
         assert.equal(invalidJson.mintedJwt, null);
       }
     } finally {
@@ -178,7 +203,7 @@ test('Milestone 4: Persistent Ed25519 keys survive server restart + replay/revoc
   }
 });
 
-test('Milestone 4: POST /api/checkout validates pricing tiers and creates Stripe Checkout Session', async () => {
+test('Milestone 4: POST /api/checkout uses server tiers and rejects client amount/redirect fields', async () => {
   const tmpDir = await fs.mkdtemp(path.join(os.tmpdir(), 'shadergate_co_'));
   const keyDir = path.join(tmpDir, 'keys');
 
@@ -204,25 +229,36 @@ test('Milestone 4: POST /api/checkout validates pricing tiers and creates Stripe
   });
 
   try {
-    // 1. Negative control: invalid pricing tier rejected fail-closed (422)
-    const badRes = await fetch(`${s.baseUrl}/api/checkout`, {
+    // 1. Negative control: client amount_cents is rejected before Stripe (400)
+    const badAmountRes = await fetch(`${s.baseUrl}/api/checkout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ sku: SKU_ID, billing_interval: 'month', amount_cents: 99 }),
     });
-    const badJson = await badRes.json();
-    assert.equal(badRes.status, 422);
-    assert.equal(badJson.ok, false);
-    assert.equal(badJson.error, 'INVALID_SKU_OR_PRICING_TIER');
+    const badAmountJson = await badAmountRes.json();
+    assert.equal(badAmountRes.status, 400);
+    assert.equal(badAmountJson.ok, false);
+    assert.equal(badAmountJson.error, 'CLIENT_FIELD_NOT_ALLOWED');
+    assert.deepEqual(badAmountJson.fields, ['amount_cents']);
 
-    // 2. Positive control: valid annual tier creates Stripe session
+    // 2. Negative control: client success_url is rejected before Stripe (400)
+    const badUrlRes = await fetch(`${s.baseUrl}/api/checkout`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sku: SKU_ID, tier: 'standard_monthly', success_url: 'https://evil.example/pay' }),
+    });
+    const badUrlJson = await badUrlRes.json();
+    assert.equal(badUrlRes.status, 400);
+    assert.equal(badUrlJson.error, 'CLIENT_FIELD_NOT_ALLOWED');
+    assert.deepEqual(badUrlJson.fields, ['success_url']);
+
+    // 3. Positive control: server-defined annual tier creates a Stripe Price session
     const okRes = await fetch(`${s.baseUrl}/api/checkout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         sku: SKU_ID,
-        billing_interval: 'year',
-        amount_cents: 149900,
+        tier: 'annual_seat',
         customer_email: 'buyer@studio.example',
       }),
     });
@@ -231,24 +267,36 @@ test('Milestone 4: POST /api/checkout validates pricing tiers and creates Stripe
     assert.equal(okJson.ok, true);
     assert.equal(okJson.sessionId, 'cs_test_m4_123');
     assert.equal(okJson.checkoutUrl, 'https://checkout.stripe.com/c/pay/cs_test_m4_123');
+    assert.equal(okJson.tier, 'annual_seat');
+    assert.equal(okJson.price_id, 'price_test_annual_seat');
+    assert.equal(okJson.amount_cents, 149900);
+    assert.equal(okJson.billing_interval, 'year');
     assert.equal(capturedUrl, 'https://api.stripe.com/v1/checkout/sessions');
+
     const parsedParams = new URLSearchParams(capturedBody);
-    assert.equal(parsedParams.get('line_items[0][price_data][unit_amount]'), '149900');
-    assert.equal(parsedParams.get('line_items[0][price_data][recurring][interval]'), 'year');
+    assert.equal(parsedParams.get('line_items[0][price]'), 'price_test_annual_seat');
+    assert.equal(parsedParams.get('line_items[0][price_data][unit_amount]'), null);
     assert.equal(parsedParams.get('metadata[sku]'), SKU_ID);
+    assert.equal(parsedParams.get('metadata[tier]'), 'annual_seat');
+    assert.equal(parsedParams.get('metadata[price_id]'), 'price_test_annual_seat');
     assert.equal(parsedParams.get('metadata[amount_cents]'), '149900');
     assert.equal(parsedParams.get('metadata[billing_interval]'), 'year');
+    assert.equal(
+      parsedParams.get('success_url'),
+      'http://127.0.0.1:3000/shadergate/success?session_id={CHECKOUT_SESSION_ID}',
+    );
+    assert.equal(parsedParams.get('cancel_url'), 'http://127.0.0.1:3000/shadergate/cancel');
   } finally {
     s.server.close();
   }
 
-  // 3. Negative control: missing STRIPE_SECRET_KEY fails closed with 503
+  // 4. Negative control: missing STRIPE_SECRET_KEY fails closed with 503
   const sNoKey = await listenServer({ webhookSecret: WEBHOOK_SECRET, stripeSecretKey: '', keyDir });
   try {
     const res = await fetch(`${sNoKey.baseUrl}/api/checkout`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ sku: SKU_ID, billing_interval: 'month', amount_cents: 14900 }),
+      body: JSON.stringify({ sku: SKU_ID, tier: 'standard_monthly' }),
     });
     const json = await res.json();
     assert.equal(res.status, 503);

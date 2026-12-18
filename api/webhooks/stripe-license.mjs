@@ -1,9 +1,10 @@
 import crypto from 'node:crypto';
+import { planForPriceId } from '../pricing.mjs';
+import { SKU_ID, TOKEN_ISS } from '../config.mjs';
 
-export const SKU_ID = 'GPT-TSL-GATE-SDK';
-export const MIN_MONTHLY_CENTS = 14900;
-export const MAX_MONTHLY_CENTS = 49900;
-export const ANNUAL_SEAT_CENTS = 149900;
+export { SKU_ID, TOKEN_ISS };
+
+const MAX_SKEW_SEC = 300;
 
 function base64UrlEncode(input) {
   const buf = Buffer.isBuffer(input) ? input : Buffer.from(input, 'utf8');
@@ -11,43 +12,62 @@ function base64UrlEncode(input) {
 }
 
 /**
- * Verifies Stripe-style `t=<unix_ts>,v1=<hex_hmac>` signature using constant-time comparison.
+ * Parses a Stripe-Signature header into one timestamp and all v1 signatures.
+ * Stripe may send multiple v1 values during secret rotation.
  */
-export function verifyStripeSignature(rawBody, signatureHeader, webhookSecret) {
-  if (!rawBody || !signatureHeader || !webhookSecret) {
-    return false;
-  }
-
-  const parts = Object.fromEntries(
-    signatureHeader.split(',').map((kv) => {
-      const [k, v] = kv.trim().split('=');
-      return [k, v];
+export function parseStripeSignatureHeader(signatureHeader) {
+  if (typeof signatureHeader !== 'string') return null;
+  const parts = signatureHeader
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((kv) => {
+      const idx = kv.indexOf('=');
+      if (idx <= 0) return null;
+      return [kv.slice(0, idx), kv.slice(idx + 1)];
     })
-  );
+    .filter(Boolean);
 
-  if (!parts.t || !parts.v1) {
-    return false;
-  }
+  const timestamps = parts.filter(([key]) => key === 't').map(([, value]) => value);
+  const signatures = parts.filter(([key]) => key === 'v1').map(([, value]) => value);
 
-  const signedPayload = `${parts.t}.${rawBody}`;
-  const expectedHex = crypto
-    .createHmac('sha256', webhookSecret)
-    .update(signedPayload, 'utf8')
-    .digest('hex');
+  if (timestamps.length !== 1 || signatures.length === 0) return null;
+  const timestamp = Number(timestamps[0]);
+  if (!Number.isSafeInteger(timestamp)) return null;
+  if (signatures.some((sig) => sig.length === 0)) return null;
 
-  const actualBuf = Buffer.from(parts.v1, 'utf8');
-  const expectedBuf = Buffer.from(expectedHex, 'utf8');
-
-  if (actualBuf.length !== expectedBuf.length) {
-    return false;
-  }
-
-  return crypto.timingSafeEqual(actualBuf, expectedBuf);
+  return { t: timestamp, signatures };
 }
 
-/**
- * Mints an Ed25519-signed entitlement JWT.
- */
+export function verifyStripeSignatureDetail(rawBody, signatureHeader, webhookSecret) {
+  const parsed = parseStripeSignatureHeader(signatureHeader);
+  if (!parsed) return { valid: false, reason: 'MALFORMED_SIGNATURE_HEADER' };
+  if (!rawBody || !webhookSecret) return { valid: false, reason: 'MISSING_WEBHOOK_SECRET' };
+
+  const nowSec = Math.floor(Date.now() / 1000);
+  if (Math.abs(nowSec - parsed.t) > MAX_SKEW_SEC) {
+    return { valid: false, reason: 'STAMP_OUT_OF_TOLERANCE' };
+  }
+
+  const expectedHex = crypto
+    .createHmac('sha256', webhookSecret)
+    .update(`${parsed.t}.${rawBody}`, 'utf8')
+    .digest('hex');
+  const expectedBuf = Buffer.from(expectedHex, 'utf8');
+
+  for (const signature of parsed.signatures) {
+    const actualBuf = Buffer.from(signature, 'utf8');
+    if (actualBuf.length !== expectedBuf.length) continue;
+    if (crypto.timingSafeEqual(actualBuf, expectedBuf)) return { valid: true };
+  }
+
+  return { valid: false, reason: 'INVALID_WEBHOOK_SIGNATURE' };
+}
+
+export function verifyStripeSignature(rawBody, signatureHeader, webhookSecret) {
+  return verifyStripeSignatureDetail(rawBody, signatureHeader, webhookSecret).valid;
+}
+
 export function mintEntitlementJwt(claims, privateKeyPem) {
   const header = base64UrlEncode(JSON.stringify({ alg: 'EdDSA', typ: 'JWT' }));
   const payload = base64UrlEncode(JSON.stringify(claims));
@@ -56,32 +76,85 @@ export function mintEntitlementJwt(claims, privateKeyPem) {
   return `${signingInput}.${base64UrlEncode(signature)}`;
 }
 
-/**
- * Validates integer-cents pricing for GPT-TSL-GATE-SDK.
- */
-export function isValidSkuAmountCents(amountCents, billingInterval) {
-  if (!Number.isInteger(amountCents)) return false;
-  if (billingInterval === 'year') {
-    return amountCents === ANNUAL_SEAT_CENTS;
+function assertPlanMetadata(data, plan) {
+  const meta = data?.metadata ?? {};
+  if (meta.tier && meta.tier !== plan.tier_id) return false;
+  if (meta.billing_interval && meta.billing_interval !== plan.interval) return false;
+  if (meta.price_id && meta.price_id !== plan.price_id) return false;
+  if (meta.amount_cents != null && String(Number(meta.amount_cents)) !== String(plan.amount_cents)) {
+    return false;
   }
-  if (billingInterval === 'month') {
-    return amountCents >= MIN_MONTHLY_CENTS && amountCents <= MAX_MONTHLY_CENTS;
+  return true;
+}
+
+async function resolvePlan(data, { priceMap, stripeSecretKey, fetchImpl, allowTestSecrets }) {
+  const embeddedPriceId = data?.line_items?.data?.[0]?.price?.id;
+  if (embeddedPriceId) {
+    const plan = planForPriceId(embeddedPriceId, priceMap);
+    if (!plan) return { error: 'UNKNOWN_PRICE_ID' };
+    if (!assertPlanMetadata(data, plan)) return { error: 'METADATA_PRICE_MISMATCH' };
+    return { plan };
   }
-  return false;
+
+  if (stripeSecretKey && fetchImpl && data?.id) {
+    try {
+      const url = `https://api.stripe.com/v1/checkout/sessions/${encodeURIComponent(data.id)}?expand=line_items`;
+      const resp = await fetchImpl(url, {
+        headers: { Authorization: `Bearer ${stripeSecretKey}` },
+      });
+      if (resp.ok) {
+        const session = await resp.json();
+        const priceId = session?.line_items?.data?.[0]?.price?.id;
+        const plan = priceId ? planForPriceId(priceId, priceMap) : null;
+        if (!plan) return { error: 'UNKNOWN_PRICE_ID' };
+        if (!assertPlanMetadata(session, plan)) return { error: 'METADATA_PRICE_MISMATCH' };
+        return { plan };
+      }
+    } catch {
+      // Fall through to test-only metadata handling.
+    }
+  }
+
+  if (allowTestSecrets) {
+    const metaPriceId = data?.metadata?.price_id;
+    const plan = metaPriceId ? planForPriceId(metaPriceId, priceMap) : null;
+    if (plan) {
+      if (!assertPlanMetadata(data, plan)) return { error: 'METADATA_PRICE_MISMATCH' };
+      return { plan };
+    }
+    if (metaPriceId) return { error: 'UNKNOWN_PRICE_ID' };
+  }
+
+  return { error: 'MISSING_PRICE_ID' };
+}
+
+function customerIdFrom(data) {
+  const customer = data?.customer;
+  if (typeof customer === 'string') return customer;
+  if (customer && typeof customer === 'object' && customer.id) return customer.id;
+  return data?.customer_id ?? null;
 }
 
 /**
- * Handles POST /api/webhooks/stripe-license
+ * Handles POST /api/webhooks/stripe-license.
+ * Mints only on checkout.session.completed; revokes on subscription deletion/refund.
  */
-export function handleStripeLicenseWebhook({ rawBody, signatureHeader, webhookSecret, privateKeyPem, store = null }) {
-  if (!verifyStripeSignature(rawBody, signatureHeader, webhookSecret)) {
+export async function handleStripeLicenseWebhook({
+  rawBody,
+  signatureHeader,
+  webhookSecret,
+  privateKeyPem,
+  store = null,
+  priceMap,
+  stripeSecretKey = '',
+  fetchImpl = globalThis.fetch,
+  allowTestSecrets = process.env.SHADERGATE_ALLOW_TEST_SECRETS === '1',
+}) {
+  const signature = verifyStripeSignatureDetail(rawBody, signatureHeader, webhookSecret);
+  if (!signature.valid) {
     return {
       status: 401,
-      body: {
-        error: 'INVALID_WEBHOOK_SIGNATURE',
-        mintedJwt: null,
-        onboardingChecklist: null,
-      },
+      body: { error: signature.reason, mintedJwt: null, onboardingChecklist: null },
     };
   }
 
@@ -91,50 +164,116 @@ export function handleStripeLicenseWebhook({ rawBody, signatureHeader, webhookSe
   } catch {
     return {
       status: 400,
-      body: {
-        error: 'MALFORMED_WEBHOOK_JSON',
-        mintedJwt: null,
-        onboardingChecklist: null,
-      },
+      body: { error: 'MALFORMED_WEBHOOK_JSON', mintedJwt: null, onboardingChecklist: null },
     };
   }
 
-  if (store && event?.id && store.hasProcessedEvent(event.id)) {
+  if (!event?.id) {
+    return {
+      status: 400,
+      body: { error: 'MISSING_EVENT_ID', mintedJwt: null, onboardingChecklist: null },
+    };
+  }
+
+  if (store?.hasProcessedEvent(event.id)) {
     return {
       status: 200,
-      body: {
-        ok: true,
-        duplicate: true,
-        event_id: event.id,
-        mintedJwt: null,
-        onboardingChecklist: null,
-      },
+      body: { ok: true, duplicate: true, event_id: event.id, mintedJwt: null, onboardingChecklist: null },
     };
   }
 
   const data = event?.data?.object ?? {};
+  const type = event.type;
 
-  if (event?.type === 'customer.subscription.deleted') {
-    const customerId = data.customer_id ?? data.customer ?? null;
+  if (type === 'checkout.session.completed') {
+    const resolved = await resolvePlan(data, {
+      priceMap,
+      stripeSecretKey,
+      fetchImpl,
+      allowTestSecrets,
+    });
+    if (resolved.error) {
+      return {
+        status: 422,
+        body: { error: resolved.error, mintedJwt: null, onboardingChecklist: null },
+      };
+    }
+
+    const plan = resolved.plan;
+    const customerId = customerIdFrom(data);
     if (!customerId) {
       return {
         status: 422,
-        body: {
-          error: 'MISSING_CUSTOMER_ID',
-          mintedJwt: null,
-          onboardingChecklist: null,
+        body: { error: 'MISSING_CUSTOMER_ID', mintedJwt: null, onboardingChecklist: null },
+      };
+    }
+
+    const nowSec = Math.floor(Date.now() / 1000);
+    const ttlSec = plan.interval === 'year' ? 365 * 86400 : 30 * 86400;
+    const claims = {
+      iss: TOKEN_ISS,
+      sub: customerId,
+      sku: SKU_ID,
+      tier: plan.tier_id,
+      price_id: plan.price_id,
+      amount_cents: plan.amount_cents,
+      billing_interval: plan.interval,
+      opencode_version: '1.1.2',
+      iat: nowSec,
+      exp: nowSec + ttlSec,
+    };
+
+    const mintedJwt = mintEntitlementJwt(claims, privateKeyPem);
+    if (store) {
+      store.activateEntitlement(customerId, {
+        sku: SKU_ID,
+        tier: plan.tier_id,
+        price_id: plan.price_id,
+        amount_cents: plan.amount_cents,
+        billing_interval: plan.interval,
+        exp: claims.exp,
+      });
+      store.markEventProcessed(event.id, type);
+    }
+
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        mintedJwt,
+        onboardingChecklist: {
+          customer_id: customerId,
+          sku: SKU_ID,
+          tier: plan.tier_id,
+          price_id: plan.price_id,
+          steps: [
+            { id: 'verify_ed25519_public_key', status: 'pending' },
+            { id: 'run_opencode_v112_preflight', status: 'pending' },
+            { id: 'bind_deterministic_fallback_uniforms', status: 'pending' },
+          ],
         },
+      },
+    };
+  }
+
+  if (type === 'customer.subscription.deleted' || type === 'charge.refunded') {
+    const customerId = customerIdFrom(data);
+    if (!customerId) {
+      return {
+        status: 422,
+        body: { error: 'MISSING_CUSTOMER_ID', mintedJwt: null, onboardingChecklist: null },
       };
     }
     if (store) {
-      store.revokeEntitlement(customerId, 'customer.subscription.deleted');
-      if (event?.id) store.markEventProcessed(event.id, event.type);
+      store.revokeEntitlement(customerId, type);
+      store.markEventProcessed(event.id, type);
     }
     return {
       status: 200,
       body: {
         ok: true,
         revoked: true,
+        event_id: event.id,
         customer_id: customerId,
         mintedJwt: null,
         onboardingChecklist: null,
@@ -142,69 +281,17 @@ export function handleStripeLicenseWebhook({ rawBody, signatureHeader, webhookSe
     };
   }
 
-  const metadata = data.metadata ?? {};
-  const amountCentsRaw = metadata.amount_cents;
-  const amountCents =
-    typeof amountCentsRaw === 'string' && /^\d+$/.test(amountCentsRaw)
-      ? Number(amountCentsRaw)
-      : Number.NaN;
-  const billingInterval = metadata.billing_interval;
-
-  if (
-    metadata.sku !== SKU_ID ||
-    !Number.isSafeInteger(amountCents) ||
-    !isValidSkuAmountCents(amountCents, billingInterval)
-  ) {
-    return {
-      status: 422,
-      body: {
-        error: 'INVALID_SKU_OR_PRICING_TIER',
-        mintedJwt: null,
-        onboardingChecklist: null,
-      },
-    };
-  }
-
-  const nowSec = Math.floor(Date.now() / 1000);
-  const ttlSec = billingInterval === 'year' ? 365 * 86400 : 30 * 86400;
-
-  const claims = {
-    iss: 'guinea-pig-trench-llc:pa-13674084',
-    sub: data.customer ?? data.customer_id ?? 'cus_unknown',
-    sku: SKU_ID,
-    amount_cents: amountCents,
-    opencode_version: '1.1.2',
-    iat: nowSec,
-    exp: nowSec + ttlSec,
-  };
-
-  const mintedJwt = mintEntitlementJwt(claims, privateKeyPem);
-  if (store) {
-    store.activateEntitlement(claims.sub, {
-      sku: SKU_ID,
-      amount_cents: amountCents,
-      billing_interval: billingInterval,
-      exp: claims.exp,
-    });
-    if (event?.id) store.markEventProcessed(event.id, event.type ?? 'checkout.session.completed');
-  }
-
-  const onboardingChecklist = {
-    customer_id: claims.sub,
-    sku: SKU_ID,
-    steps: [
-      { id: 'verify_ed25519_public_key', status: 'pending' },
-      { id: 'run_opencode_v112_preflight', status: 'pending' },
-      { id: 'bind_deterministic_fallback_uniforms', status: 'pending' },
-    ],
-  };
-
+  // Signed but not allowlisted: acknowledge without minting or revoking.
+  if (store) store.markEventProcessed(event.id, type);
   return {
     status: 200,
     body: {
       ok: true,
-      mintedJwt,
-      onboardingChecklist,
+      ignored: true,
+      event_id: event.id,
+      type,
+      mintedJwt: null,
+      onboardingChecklist: null,
     },
   };
 }

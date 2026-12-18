@@ -1,74 +1,89 @@
-import {
-  ANNUAL_SEAT_CENTS,
-  MAX_MONTHLY_CENTS,
-  MIN_MONTHLY_CENTS,
-  SKU_ID,
-  isValidSkuAmountCents,
-} from '../webhooks/stripe-license.mjs';
+import { SKU_ID } from '../config.mjs';
+import { PLANS, TIER_IDS, planForTierInMap } from '../pricing.mjs';
+
+const FORBIDDEN_FIELDS = ['amount_cents', 'unit_amount', 'success_url', 'cancel_url'];
+
+function hasOwn(obj, key) {
+  return obj !== null && typeof obj === 'object' && Object.prototype.hasOwnProperty.call(obj, key);
+}
+
+function jsonError(status, error, extra = {}) {
+  return { status, body: { ok: false, error, checkoutUrl: null, sessionId: null, ...extra } };
+}
 
 /**
- * Handles POST /api/checkout
- * Creates a Stripe Checkout Session via native fetch (zero external SDK deps).
+ * Handles POST /api/checkout.
+ * The client selects a server-defined tier; amounts and redirect URLs are
+ * derived server-side and can never be supplied by the request body.
  */
 export async function handleCreateCheckout({
   body,
+  priceMap,
   stripeSecretKey,
-  successUrl,
-  cancelUrl,
   fetchImpl = globalThis.fetch,
 }) {
-  const sku = body?.sku ?? SKU_ID;
-  const billingInterval = body?.billing_interval ?? 'month';
-  const amountCents = body?.amount_cents ?? (billingInterval === 'year' ? ANNUAL_SEAT_CENTS : MIN_MONTHLY_CENTS);
-  const customerEmail = typeof body?.customer_email === 'string' ? body.customer_email.trim() : '';
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    return jsonError(400, 'INVALID_REQUEST_BODY');
+  }
 
-  if (sku !== SKU_ID || !isValidSkuAmountCents(amountCents, billingInterval)) {
-    return {
-      status: 422,
-      body: {
-        ok: false,
-        error: 'INVALID_SKU_OR_PRICING_TIER',
-        allowed: {
-          sku: SKU_ID,
-          month_cents_range: [MIN_MONTHLY_CENTS, MAX_MONTHLY_CENTS],
-          year_cents: ANNUAL_SEAT_CENTS,
-        },
-        checkoutUrl: null,
-        sessionId: null,
-      },
-    };
+  const forbidden = FORBIDDEN_FIELDS.filter((field) => hasOwn(body, field));
+  if (forbidden.length > 0) {
+    return jsonError(400, 'CLIENT_FIELD_NOT_ALLOWED', { fields: forbidden });
+  }
+
+  const sku = body.sku ?? SKU_ID;
+  if (sku !== SKU_ID) {
+    return jsonError(422, 'INVALID_SKU_OR_PRICING_TIER', {
+      allowed: { sku: SKU_ID, tiers: TIER_IDS },
+    });
+  }
+
+  const tier = body.tier;
+  if (!PLANS[tier]) {
+    return jsonError(422, 'INVALID_TIER', { allowed: { sku: SKU_ID, tiers: TIER_IDS } });
+  }
+
+  const plan = planForTierInMap(tier, priceMap);
+  if (!plan) {
+    return jsonError(503, 'STRIPE_PRICING_NOT_CONFIGURED', {
+      allowed: { sku: SKU_ID, tiers: TIER_IDS },
+    });
+  }
+
+  if (hasOwn(body, 'billing_interval') && body.billing_interval !== plan.interval) {
+    return jsonError(400, 'BILLING_INTERVAL_MISMATCH', {
+      expected: plan.interval,
+      allowed: { sku: SKU_ID, tiers: TIER_IDS },
+    });
   }
 
   if (!stripeSecretKey) {
-    return {
-      status: 503,
-      body: {
-        ok: false,
-        error: 'STRIPE_NOT_CONFIGURED',
-        checkoutUrl: null,
-        sessionId: null,
-      },
-    };
+    return jsonError(503, 'STRIPE_NOT_CONFIGURED');
   }
 
-  const resolvedSuccess = body?.success_url ?? successUrl ?? 'https://guineapigtrench.com/shadergate/success?session_id={CHECKOUT_SESSION_ID}';
-  const resolvedCancel = body?.cancel_url ?? cancelUrl ?? 'https://guineapigtrench.com/shadergate/cancel';
+  const appOrigin = process.env.SHADERGATE_APP_ORIGIN;
+  if (!appOrigin) {
+    return jsonError(503, 'APP_ORIGIN_NOT_CONFIGURED');
+  }
+
+  const base = appOrigin.replace(/\/+$/, '');
+  const successUrl = `${base}/shadergate/success?session_id={CHECKOUT_SESSION_ID}`;
+  const cancelUrl = `${base}/shadergate/cancel`;
+
+  const customerEmail = typeof body.customer_email === 'string' ? body.customer_email.trim() : '';
 
   const params = new URLSearchParams();
   params.set('mode', 'subscription');
-  params.set('success_url', resolvedSuccess);
-  params.set('cancel_url', resolvedCancel);
+  params.set('success_url', successUrl);
+  params.set('cancel_url', cancelUrl);
   params.set('line_items[0][quantity]', '1');
-  params.set('line_items[0][price_data][currency]', 'usd');
-  params.set('line_items[0][price_data][unit_amount]', String(amountCents));
-  params.set('line_items[0][price_data][recurring][interval]', billingInterval);
-  params.set('line_items[0][price_data][product_data][name]', `ShaderGate (${SKU_ID})`);
+  params.set('line_items[0][price]', plan.price_id);
   params.set('metadata[sku]', SKU_ID);
-  params.set('metadata[amount_cents]', String(amountCents));
-  params.set('metadata[billing_interval]', billingInterval);
-  if (customerEmail) {
-    params.set('customer_email', customerEmail);
-  }
+  params.set('metadata[tier]', plan.tier_id);
+  params.set('metadata[price_id]', plan.price_id);
+  params.set('metadata[billing_interval]', plan.interval);
+  params.set('metadata[amount_cents]', String(plan.amount_cents));
+  if (customerEmail) params.set('customer_email', customerEmail);
 
   let resp;
   try {
@@ -121,8 +136,10 @@ export async function handleCreateCheckout({
       sessionId: data.id,
       checkoutUrl: data.url,
       sku: SKU_ID,
-      amount_cents: amountCents,
-      billing_interval: billingInterval,
+      tier: plan.tier_id,
+      price_id: plan.price_id,
+      amount_cents: plan.amount_cents,
+      billing_interval: plan.interval,
     },
   };
 }

@@ -1,8 +1,64 @@
 /**
- * OpenCode v1.1.2 Module Validator
- * Enforces valid WebGPU/TSL module exports, deterministic fallback uniforms,
- * and blocks deprecated WebGPU/GLSL bindings.
+ * Static lexical preflight for OpenCode v1.1.2 shader modules.
+ *
+ * This is deliberately NOT an AST parser. It strips comments and checks the
+ * remaining source for the module version, required exports, fallback
+ * uniforms, and deprecated bindings. It is a fast static gate, not a proof
+ * of runtime semantics.
  */
+
+export function stripJsComments(source) {
+  if (typeof source !== 'string') return '';
+  let out = '';
+  let i = 0;
+  let quote = null;
+
+  while (i < source.length) {
+    const ch = source[i];
+    const next = source[i + 1];
+
+    if (quote) {
+      out += ch;
+      if (ch === '\\') {
+        if (i + 1 < source.length) {
+          out += source[i + 1];
+          i += 2;
+          continue;
+        }
+        i += 1;
+        continue;
+      }
+      if (ch === quote) quote = null;
+      i += 1;
+      continue;
+    }
+
+    if (ch === '"' || ch === "'" || ch === '`') {
+      quote = ch;
+      out += ch;
+      i += 1;
+      continue;
+    }
+
+    if (ch === '/' && next === '/') {
+      i += 2;
+      while (i < source.length && source[i] !== '\n') i += 1;
+      continue;
+    }
+
+    if (ch === '/' && next === '*') {
+      i += 2;
+      while (i < source.length && !(source[i] === '*' && source[i + 1] === '/')) i += 1;
+      i = Math.min(source.length, i + 2);
+      continue;
+    }
+
+    out += ch;
+    i += 1;
+  }
+
+  return out;
+}
 
 export const SUPPORTED_OPENCODE_VERSION = '1.1.2';
 
@@ -34,28 +90,30 @@ export function validateOpenCodeV112(sourceCode, options = {}) {
     };
   }
 
-  const versionMatch = sourceCode.match(/@opencode-module\s+([0-9]+\.[0-9]+\.[0-9]+)/);
+  const cleaned = stripJsComments(sourceCode);
+
+  const versionMatch = cleaned.match(/opencodeVersion\s*[:=]\s*['"]([0-9]+\.[0-9]+\.[0-9]+)['"]/);
   const detectedVersion = versionMatch ? versionMatch[1] : null;
   if (detectedVersion !== expectedVersion) {
     errors.push(
-      `OpenCode module version mismatch: expected ${expectedVersion}, got ${detectedVersion ?? 'none'}`
+      `OpenCode module version mismatch: expected ${expectedVersion}, got ${detectedVersion ?? 'none'}`,
     );
   }
 
   for (const pattern of DEPRECATED_BINDING_PATTERNS) {
-    if (pattern.regex.test(sourceCode)) {
+    if (pattern.regex.test(cleaned)) {
       errors.push(`Deprecated WebGPU/GLSL binding detected (${pattern.id})`);
     }
   }
 
   for (const exportName of REQUIRED_EXPORTS) {
     const exportRegex = new RegExp(`\\bexport\\s+(?:const|function|async\\s+function)\\s+${exportName}\\b`);
-    if (!exportRegex.test(sourceCode)) {
+    if (!exportRegex.test(cleaned)) {
       errors.push(`Missing required OpenCode export: ${exportName}`);
     }
   }
 
-  if (!sourceCode.includes('fallbackUniforms')) {
+  if (!cleaned.includes('fallbackUniforms')) {
     errors.push('Missing deterministic fallbackUniforms definition');
   }
 

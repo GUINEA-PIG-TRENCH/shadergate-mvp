@@ -231,7 +231,7 @@ test('Stop hook negative & positive controls (Category A TSL + debounce + loop/c
     const validShader = await fs.readFile(VALID_SHADER_PATH, 'utf8');
     const invalidShader = validShader.replace(
       'return {',
-      '// @stage(fragment) texture2D(uMap, vUv)\n  return {'
+      '@stage(fragment) texture2D(uMap, vUv)\n  return {'
     );
 
     const shaderPath = path.join(workspace, 'src', 'shaders', 'pbr_tsl.js');
@@ -309,12 +309,13 @@ test('Stop hook Category B raw .wgsl (valid passes without JS exports; deprecate
     const wgslPath = path.join(workspace, 'kernels', 'erosion.wgsl');
     await fs.mkdir(path.dirname(wgslPath), { recursive: true });
 
-    // Valid WGSL even with @opencode-module 1.1.2 comment and no JS exports
-    await fs.writeFile(
-      wgslPath,
-      '// @opencode-module 1.1.2\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) id: vec3<u32>) {}\n',
-      'utf8'
-    );
+    // Valid for the static lexical preflight: non-comment version declaration,
+        // no JS exports, no deprecated bindings.
+        await fs.writeFile(
+          wgslPath,
+          'opencodeVersion = "1.1.2"\n@compute @workgroup_size(64)\nfn main(@builtin(global_invocation_id) id: vec3<u32>) {}\n',
+          'utf8',
+        );
     runHook('pre-invocation', { conversationId: convId, invocationNum: 0, cwd: workspace }, { pluginData });
     runHook(
       'post-tool-use',

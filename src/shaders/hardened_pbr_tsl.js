@@ -7,7 +7,7 @@
 export const SHADER_MANIFEST = Object.freeze({
   opencodeVersion: '1.1.2',
   moduleId: 'hardened_pbr_tsl',
-  targetApi: 'webgpu-tsl',
+  targetApi: 'webgpu-tsl-v1',
   fallbackUniforms: {
     uBaseColor: [0.82, 0.84, 0.88, 1.0],
     uRoughness: 0.38,

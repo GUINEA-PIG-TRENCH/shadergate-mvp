@@ -7,6 +7,10 @@ import { fileURLToPath } from 'node:url';
 import { createShaderGateServer } from '../../api/server.mjs';
 import { SKU_ID } from '../../api/webhooks/stripe-license.mjs';
 
+process.env.SHADERGATE_ALLOW_TEST_SECRETS = '1';
+process.env.SHADERGATE_APP_ORIGIN = 'http://127.0.0.1:3000';
+process.env.SHADERGATE_RELEASE_BASE_URL = 'http://127.0.0.1:3000';
+
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const VALID_SHADER_PATH = path.resolve(__dirname, '../../src/shaders/hardened_pbr_tsl.js');
 const WEBHOOK_SECRET = 'whsec_negative_control_gate';
@@ -51,9 +55,14 @@ test('Fail-Closed Gate: rejects 1-byte-mutated Stripe webhook and deprecated Web
           customer: 'cus_studio_alpha',
           mode: 'subscription',
           payment_status: 'paid',
+          line_items: {
+            data: [{ price: { id: 'price_test_standard_monthly' } }],
+          },
           metadata: {
             sku: SKU_ID,
-            amount_cents: '29900',
+            tier: 'standard_monthly',
+            price_id: 'price_test_standard_monthly',
+            amount_cents: '14900',
             billing_interval: 'month',
           },
         },
@@ -96,7 +105,7 @@ test('Fail-Closed Gate: rejects 1-byte-mutated Stripe webhook and deprecated Web
     const validShader = await fs.readFile(VALID_SHADER_PATH, 'utf8');
     const invalidShader = validShader.replace(
       'return {',
-      '// @stage(fragment) texture2D(uMap, vUv)\n  return {'
+      '@stage(fragment) texture2D(uMap, vUv)\n  return {'
     );
 
     const badPreflightRes = await fetch(`${baseUrl}/api/verify/shader-preflight`, {

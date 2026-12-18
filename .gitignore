@@ -3,6 +3,7 @@ node_modules/
 .env
 .env.*
 *.pem
+!examples/milestone1-receipt/public.pem
 *.key
 *.p12
 *.pfx

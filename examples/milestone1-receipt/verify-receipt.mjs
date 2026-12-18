@@ -1,13 +1,18 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
+import path from 'node:path';
+import { execFileSync } from 'node:child_process';
 
 const cliArgs = process.argv.slice(2);
 let bundleDir = null;
 let allowDirty = false;
+let skipCommitBinding = false;
 
 for (const arg of cliArgs) {
   if (arg === '--allow-dirty') {
     allowDirty = true;
+  } else if (arg === '--skip-commit-binding') {
+    skipCommitBinding = true;
   } else if (!arg.startsWith('-') && !bundleDir) {
     bundleDir = arg;
   } else {
@@ -156,6 +161,43 @@ if (!Array.isArray(receipt.non_claims) || receipt.non_claims.length === 0) {
 const nonClaimsText = receipt.non_claims.join(' ').toLowerCase();
 for (const phrase of ['formal correctness', 'ast', 'security']) {
   if (!nonClaimsText.includes(phrase)) fail(`non_claims missing required caveat: ${phrase}`);
+}
+
+if (!skipCommitBinding) {
+  const repoRoot = path.resolve(root, '../..');
+  let head;
+  try {
+    head = execFileSync('git', ['-C', repoRoot, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim();
+    execFileSync('git', ['-C', repoRoot, 'cat-file', '-e', `${execution.commit_sha}^{commit}`], { stdio: 'ignore' });
+  } catch {
+    fail('commit binding: bundle is not in a git work tree, or receipt commit does not exist');
+  }
+
+  if (execution.commit_sha === head) {
+    // Receipt is bound to the current commit.
+  } else {
+    let parent;
+    try {
+      parent = execFileSync('git', ['-C', repoRoot, 'rev-parse', 'HEAD~1'], { encoding: 'utf8' }).trim();
+    } catch {
+      fail(`commit binding: receipt commit ${execution.commit_sha} is not HEAD (${head}) and HEAD has no parent`);
+    }
+    if (execution.commit_sha !== parent) {
+      fail(`commit binding: receipt commit ${execution.commit_sha} does not match HEAD (${head}) or HEAD~1 (${parent})`);
+    }
+    const changed = execFileSync('git', ['-C', repoRoot, 'diff', '--name-only', `${parent}..${head}`], { encoding: 'utf8' })
+      .split('\n')
+      .map((line) => line.trim())
+      .filter(Boolean);
+    const allowed = new Set([
+      'examples/milestone1-receipt/receipt.json',
+      'examples/milestone1-receipt/public.pem',
+    ]);
+    if (changed.length === 0) fail('commit binding: HEAD~1..HEAD is empty; expected a receipt metadata commit');
+    const extra = changed.filter((file) => !allowed.has(file));
+    if (extra.length > 0) fail(`commit binding: HEAD~1..HEAD includes non-receipt files: ${extra.join(', ')}`);
+  }
+  console.log(`commit binding: OK (${execution.commit_sha} -> HEAD ${head})`);
 }
 
 console.log('PASS: receipt verified');

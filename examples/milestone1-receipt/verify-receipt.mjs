@@ -1,9 +1,23 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 
-const bundleDir = process.argv[2];
+const cliArgs = process.argv.slice(2);
+let bundleDir = null;
+let allowDirty = false;
+
+for (const arg of cliArgs) {
+  if (arg === '--allow-dirty') {
+    allowDirty = true;
+  } else if (!arg.startsWith('-') && !bundleDir) {
+    bundleDir = arg;
+  } else {
+    console.log(`FAIL: unknown argument: ${arg}`);
+    process.exit(2);
+  }
+}
+
 if (!bundleDir) {
-  console.log('FAIL: usage: node verify-receipt.mjs <bundle-dir>');
+  console.log('FAIL: usage: node verify-receipt.mjs <bundle-dir> [--allow-dirty]');
   process.exit(2);
 }
 
@@ -102,7 +116,28 @@ for (const key of ['commit_sha', 'command', 'runtime_env', 'timestamp_utc']) {
     fail(`missing execution_evidence.${key}`);
   }
 }
+if (typeof execution.stdout_sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(execution.stdout_sha256)) {
+  fail('execution_evidence.stdout_sha256 must be 64 lowercase hex characters');
+}
+if (typeof execution.stderr_sha256 !== 'string' || !/^[a-f0-9]{64}$/.test(execution.stderr_sha256)) {
+  fail('execution_evidence.stderr_sha256 must be 64 lowercase hex characters');
+}
+if (typeof execution.duration_ms !== 'number' || !Number.isFinite(execution.duration_ms) || execution.duration_ms < 0) {
+  fail('execution_evidence.duration_ms must be a non-negative finite number');
+}
+if (execution.timed_out !== false) {
+  fail(`execution timed_out is ${execution.timed_out}, expected false`);
+}
 if (execution.exit_code !== 0) fail(`execution exit_code is ${execution.exit_code}, expected 0`);
+if (typeof execution.git_dirty !== 'boolean') {
+  fail('execution_evidence.git_dirty must be a boolean');
+}
+if (execution.git_dirty && !allowDirty) {
+  fail('receipt was generated from a dirty git working tree (pass --allow-dirty to permit)');
+}
+if (execution.key_mode !== 'ephemeral_dev' && execution.key_mode !== 'pinned_external') {
+  fail(`invalid execution_evidence.key_mode: ${execution.key_mode}`);
+}
 
 const verification = receipt.verification_evidence;
 if (!verification || typeof verification !== 'object') fail('missing verification_evidence');
@@ -125,9 +160,12 @@ for (const phrase of ['formal correctness', 'ast', 'security']) {
 
 console.log('PASS: receipt verified');
 console.log(`kid: ${receipt.kid}`);
+console.log(`key_mode: ${execution.key_mode}`);
 console.log(`artifact: ${artifact.file} sha256: ${artifact.sha256}`);
 console.log('signature: Ed25519 valid');
 console.log('revocations: none');
-console.log(`execution: ${execution.command} (exit ${execution.exit_code}) at ${execution.timestamp_utc}`);
-console.log(`commit: ${execution.commit_sha}`);
+console.log(`execution: ${execution.command} (exit ${execution.exit_code}, ${execution.duration_ms}ms) at ${execution.timestamp_utc}`);
+console.log(`stdout sha256: ${execution.stdout_sha256}`);
+console.log(`stderr sha256: ${execution.stderr_sha256}`);
+console.log(`commit: ${execution.commit_sha} (git_dirty=${execution.git_dirty})`);
 process.exit(0);
